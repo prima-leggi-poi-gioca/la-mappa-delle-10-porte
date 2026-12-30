@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#172343">
+  <title>Palline Laser</title>
+  <style>
+    :root { font-family: "Trebuchet MS", Arial, sans-serif; color: #f8f4ff; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 15%, #523d86 0 2%, transparent 20%),
+        radial-gradient(circle at 80% 30%, #155b78 0 2%, transparent 24%),
+        linear-gradient(155deg, #10162d, #172c4f 55%, #281a48);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button, select { font: inherit; }
+    .game { width: min(650px, 100%); margin: auto; padding: 14px 12px 30px; text-align: center; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .back, .new-game, .game-select {
+      min-height: 40px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: white;
+      background: rgba(11,17,40,.76);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .game-select { max-width: 185px; }
+    .game-select option { color: #172343; background: white; }
+    h1 { margin: 16px 0 3px; font: clamp(2.2rem, 9vw, 4rem) Georgia, serif; }
+    .subtitle { margin: 0 0 11px; color: #d9d5ef; }
+    .scores { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+    .score {
+      min-width: 105px;
+      padding: 7px 14px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 12px;
+      background: rgba(255,255,255,.08);
+    }
+    .score small { display: block; color: #c9c5df; font-size: .7rem; font-weight: bold; letter-spacing: .1em; }
+    .score strong { font-size: 1.45rem; }
+    .sound-button {
+      min-height: 42px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: white;
+      background: rgba(11,17,40,.76);
+      cursor: pointer;
+    }
+    .status-panel {
+      width: min(94vw, 480px);
+      margin: 0 auto 10px;
+      padding: 11px 12px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 16px;
+      background: rgba(7,13,35,.58);
+      box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    }
+    .status-panel strong { display: block; margin-bottom: 4px; font-size: 1rem; }
+    .status-panel p { margin: 0; color: #dbe5ff; font-size: .88rem; line-height: 1.45; }
+    .helper-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .helper-button,
+    .color-button {
+      min-height: 40px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 999px;
+      color: white;
+      background: rgba(255,255,255,.08);
+      cursor: pointer;
+    }
+    .helper-button {
+      padding: 8px 14px;
+      font-weight: bold;
+    }
+    .helper-button.active {
+      background: rgba(255,223,122,.22);
+      box-shadow: 0 0 0 3px rgba(255,223,122,.18);
+    }
+    .helper-button:disabled,
+    .color-button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .brush-tools {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .brush-tools[hidden] { display: none; }
+    .helper-label {
+      font-size: .85rem;
+      color: #d9e3ff;
+      font-weight: bold;
+    }
+    .color-palette {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .color-button {
+      width: 38px;
+      min-width: 38px;
+      padding: 0;
+      border-radius: 50%;
+      position: relative;
+    }
+    .color-button::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.66);
+      background: var(--bubble-color);
+      box-shadow: inset 3px 3px 5px rgba(255,255,255,.3), inset -3px -4px 4px rgba(0,0,0,.15);
+    }
+    .canvas-wrap {
+      width: min(94vw, 480px);
+      margin: auto;
+      border: 5px solid #a6c7ff;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(4,9,28,.84);
+      box-shadow: 0 0 28px rgba(93,194,255,.3), inset 0 0 30px rgba(0,0,0,.3);
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+    .message { min-height: 25px; margin: 11px 0 0; color: #f5dc8b; font-weight: bold; }
+    .help {
+      margin: 8px auto 0;
+      max-width: 480px;
+      color: #d9d5ef;
+      font-size: .86rem;
+      line-height: 1.45;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(5,8,24,.8);
+      z-index: 10;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay-card {
+      width: min(380px, 100%);
+      padding: 28px;
+      border-radius: 20px;
+      color: #172343;
+      background: #f7f4ff;
+      box-shadow: 0 20px 70px rgba(0,0,0,.45);
+    }
+    .overlay-card h2 { margin: 0 0 8px; font: 2.2rem Georgia, serif; }
+    @media (max-width: 480px) {
+      .game { padding-top: 8px; }
+      .topbar { font-size: .72rem; }
+      .back, .new-game, .game-select { padding: 8px 10px; }
+      .helper-bar { gap: 6px; }
+      .helper-button { padding-inline: 11px; }
+    }
+  </style>
+<script>try{if(localStorage.getItem('mappa_aperta9')!=='1')location.replace('../../index.html#9')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="back" href="../../index.html#9">◀ Indietro</a>
+      <button id="newGame" class="new-game" type="button">Nuova</button>
+    </div>
+    <h1>Palline Laser</h1>
+    <p class="subtitle">Mira e unisci almeno tre palline dello stesso colore.</p>
+    <div class="scores">
+      <div class="score"><small>PUNTI</small><strong id="score">0</strong></div>
+      <div class="score"><small>RECORD</small><strong id="best">0</strong></div>
+      <button id="soundButton" class="sound-button" type="button">🔊 Suono</button>
+    </div>
+    <div class="status-panel">
+      <strong id="levelTitle">Livello 1 di 3</strong>
+      <p id="levelHint">Ripulisci tutte le palline rimaste per passare al livello successivo.</p>
+      <div class="helper-bar">
+        <button id="bombButton" class="helper-button" type="button">💣 Bombe: 0</button>
+        <div id="brushTools" class="brush-tools" hidden>
+          <span class="helper-label">🎨 Pennelli: <strong id="brushCount">0</strong></span>
+          <div id="colorPalette" class="color-palette"></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="460" height="640" aria-label="Gioco delle palline colorate"></canvas>
+    </div>
+    <p id="message" class="message" aria-live="polite">Sul telefono tocca prima la pallina di partenza.</p>
+    <p id="help" class="help"><b>Telefono:</b> primo tocco sulla pallina di partenza, secondo tocco dove vuoi mirare. <b>Computer:</b> mira e clicca. Le bombe 💣 si attivano dal pulsante e il pennello 🎨 cambia il colore della pallina corrente.</p>
+  </main>
+
+  <div id="resultOverlay" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2 id="overlayTitle">Partita terminata</h2>
+      <p id="overlayText"></p>
+      <button id="playAgain" class="new-game" type="button">Gioca ancora</button>
+    </div>
+  </div>
+
+  <script src="game-leaderboard.js"></script>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const context = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const bestElement = document.getElementById("best");
+    const messageElement = document.getElementById("message");
+    const soundButton = document.getElementById("soundButton");
+    const levelTitleElement = document.getElementById("levelTitle");
+    const levelHintElement = document.getElementById("levelHint");
+    const bombButton = document.getElementById("bombButton");
+    const brushToolsElement = document.getElementById("brushTools");
+    const brushCountElement = document.getElementById("brushCount");
+    const colorPaletteElement = document.getElementById("colorPalette");
+    const overlayElement = document.getElementById("resultOverlay");
+    const overlayTitleElement = document.getElementById("overlayTitle");
+    const overlayTextElement = document.getElementById("overlayText");
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const RADIUS = 19;
+    const DIAMETER = RADIUS * 2;
+    const ROW_HEIGHT = 33;
+    const COLS = 11;
+    const ROWS = 17;
+    const SHOOTER = { x: WIDTH / 2, y: 594 };
+    const COLORS = ["#ff5b73", "#57c8ff", "#ffd34f", "#6edb88", "#b983ff"];
+    const LEVELS = [
+      {
+        name: "Livello 1 di 3 · Classico",
+        hint: "Ripulisci tutta la tavola: quando non restano palline, si apre il livello 2.",
+        rows: 6,
+        holeChance: 0.03,
+        missesBeforeRow: 5,
+        bombs: 0,
+        brushes: 0,
+        completionBonus: 400
+      },
+      {
+        name: "Livello 2 di 3 · Bombe helper",
+        hint: "La tavola si riempie di nuovo: usa 3 bombe manuali per aprire varchi nel muro.",
+        rows: 8,
+        holeChance: 0.1,
+        missesBeforeRow: 5,
+        bombs: 3,
+        brushes: 0,
+        completionBonus: 650
+      },
+      {
+        name: "Livello 3 di 3 · Finale colorato",
+        hint: "Schema più fitto: restano le bombe e arrivano 4 pennelli per cambiare il colore del colpo corrente.",
+        rows: 9,
+        holeChance: 0.04,
+        missesBeforeRow: 4,
+        bombs: 3,
+        brushes: 4,
+        completionBonus: 1200
+      }
+    ];
+    let grid;
+    let currentColor;
+    let nextColor;
+    let shot;
+    let aim = { x: WIDTH / 2, y: 180 };
+    let score;
+    let misses;
+    let animationFrame;
+    let touchAimReady = false;
+    let touchMode = false;
+    let audioContext = null;
+    let soundEnabled = true;
+    let levelIndex = 0;
+    let bombsAvailable = 0;
+    let brushesAvailable = 0;
+    let helperMode = "normal";
+    let transitionTimer = 0;
+    let interactionLocked = false;
+    let best = Number(localStorage.getItem("family-bubble-laser-best") || 0);
+    bestElement.textContent = best;
+    const leaderboard = FamilyGameLeaderboard.create("bubble-laser", { initialScore: best, unit: "pt" });
+
+    function playTone(frequency, duration, type = "sine", volume = .045, endFrequency = frequency) {
+      if (!soundEnabled) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      if (!audioContext) audioContext = new AudioContext();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    }
+
+    function playSound(name) {
+      if (name === "shot") playTone(330, .22, "sine", .05, 760);
+      if (name === "impact") playTone(190, .11, "square", .035, 125);
+      if (name === "paint") playTone(620, .12, "sine", .045, 910);
+      if (name === "bomb") {
+        playTone(180, .15, "square", .06, 110);
+        window.setTimeout(() => playTone(90, .2, "triangle", .055, 60), 70);
+      }
+      if (name === "pop") {
+        playTone(780, .18, "sine", .06, 1250);
+        window.setTimeout(() => playTone(1040, .16, "sine", .045, 1450), 90);
+      }
+      if (name === "victory") {
+        [523, 659, 784, 1046].forEach((frequency, index) => {
+          window.setTimeout(() => playTone(frequency, .28, "sine", .055, frequency * 1.15), index * 120);
+        });
+      }
+    }
+
+    function currentLevel() {
+      return LEVELS[levelIndex];
+    }
+
+    function bubblePosition(row, col) {
+      return {
+        x: RADIUS + col * DIAMETER + (row % 2 ? RADIUS : 0),
+        y: RADIUS + row * ROW_HEIGHT
+      };
+    }
+
+    function validCell(row, col) {
+      if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+      return bubblePosition(row, col).x <= WIDTH - RADIUS;
+    }
+
+    function availableColors() {
+      const colors = [];
+      grid.forEach(row => row.forEach(color => {
+        if (color && !colors.includes(color)) colors.push(color);
+      }));
+      return colors.length ? colors : COLORS;
+    }
+
+    function randomPlayableColor() {
+      const colors = availableColors();
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function seedColor(row, col) {
+      const nearby = [];
+      if (col > 0 && grid[row][col - 1] && Math.random() < 0.46) nearby.push(grid[row][col - 1]);
+      if (row > 0 && grid[row - 1][col] && Math.random() < 0.34) nearby.push(grid[row - 1][col]);
+      if (nearby.length) return nearby[Math.floor(Math.random() * nearby.length)];
+      return COLORS[(row * 3 + col + Math.floor(Math.random() * COLORS.length)) % COLORS.length];
+    }
+
+    function buildLevelGrid() {
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (let row = 0; row < currentLevel().rows; row += 1) {
+        for (let col = 0; col < COLS; col += 1) {
+          if (!validCell(row, col)) continue;
+          const mandatory = row < 2 || (levelIndex === 2 && row < 5);
+          if (!mandatory && Math.random() < currentLevel().holeChance) continue;
+          grid[row][col] = seedColor(row, col);
+        }
+      }
+    }
+
+    function updateInfoPanel() {
+      levelTitleElement.textContent = currentLevel().name;
+      levelHintElement.textContent = currentLevel().hint;
+      bombButton.disabled = bombsAvailable <= 0;
+      bombButton.classList.toggle("active", helperMode === "bomb");
+      bombButton.textContent = bombsAvailable > 0 ? `💣 Bombe: ${bombsAvailable}` : "💣 Bombe finite";
+      brushToolsElement.hidden = currentLevel().brushes <= 0;
+      brushCountElement.textContent = brushesAvailable;
+      [...colorPaletteElement.children].forEach(button => {
+        button.disabled = brushesAvailable <= 0;
+      });
+    }
+
+    function createPaletteButtons() {
+      colorPaletteElement.innerHTML = "";
+      COLORS.forEach((color, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "color-button";
+        button.style.setProperty("--bubble-color", color);
+        button.setAttribute("aria-label", `Cambia la pallina corrente nel colore ${index + 1}`);
+        button.addEventListener("click", () => {
+          if (interactionLocked || brushesAvailable <= 0 || shot || currentColor === color) return;
+          currentColor = color;
+          brushesAvailable -= 1;
+          playSound("paint");
+          updateInfoPanel();
+          draw();
+          messageElement.textContent = "🎨 Pennello usato: la pallina corrente ha cambiato colore.";
+        });
+        colorPaletteElement.append(button);
+      });
+    }
+
+    function clearTransitionTimer() {
+      window.clearTimeout(transitionTimer);
+      transitionTimer = 0;
+    }
+
+    function startLevel(index) {
+      cancelAnimationFrame(animationFrame);
+      clearTransitionTimer();
+      levelIndex = index;
+      buildLevelGrid();
+      currentColor = randomPlayableColor();
+      nextColor = randomPlayableColor();
+      shot = null;
+      touchAimReady = false;
+      helperMode = "normal";
+      interactionLocked = false;
+      bombsAvailable = currentLevel().bombs;
+      brushesAvailable = currentLevel().brushes;
+      misses = 0;
+      overlayElement.hidden = true;
+      updateInfoPanel();
+      messageElement.textContent = index === 0
+        ? "Sul telefono tocca prima la pallina di partenza."
+        : `✨ ${currentLevel().name} pronto!`;
+      draw();
+    }
+
+    function startGame() {
+      clearTransitionTimer();
+      cancelAnimationFrame(animationFrame);
+      interactionLocked = false;
+      score = 0;
+      scoreElement.textContent = "0";
+      startLevel(0);
+    }
+
+    function showOverlay(title, text, buttonText) {
+      overlayTitleElement.textContent = title;
+      overlayTextElement.textContent = text;
+      document.getElementById("playAgain").textContent = buttonText;
+      overlayElement.hidden = false;
+    }
+
+    function drawBubble(x, y, color, radius = RADIUS, special = "normal") {
+      if (special === "bomb") {
+        const gradient = context.createRadialGradient(x - radius * .3, y - radius * .35, 1, x, y, radius);
+        gradient.addColorStop(0, "#6a6875");
+        gradient.addColorStop(.3, "#36363d");
+        gradient.addColorStop(1, "#121218");
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fillStyle = gradient;
+        context.fill();
+        context.strokeStyle = "rgba(255,255,255,.3)";
+        context.lineWidth = 1.5;
+        context.stroke();
+        context.fillStyle = "#fff07a";
+        context.font = `${Math.floor(radius * 1.1)}px Segoe UI Emoji`;
+        context.textAlign = "center";
+        context.fillText("💣", x, y + radius * .33);
+        return;
+      }
+
+      const gradient = context.createRadialGradient(x - radius * .35, y - radius * .4, 2, x, y, radius);
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(.18, color);
+      gradient.addColorStop(1, shade(color, -38));
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fillStyle = gradient;
+      context.fill();
+      context.strokeStyle = "rgba(255,255,255,.35)";
+      context.lineWidth = 1.5;
+      context.stroke();
+    }
+
+    function shade(hex, amount) {
+      const number = parseInt(hex.slice(1), 16);
+      const red = Math.max(0, Math.min(255, (number >> 16) + amount));
+      const green = Math.max(0, Math.min(255, ((number >> 8) & 255) + amount));
+      const blue = Math.max(0, Math.min(255, (number & 255) + amount));
+      return `rgb(${red},${green},${blue})`;
+    }
+
+    function draw() {
+      context.clearRect(0, 0, WIDTH, HEIGHT);
+      const background = context.createLinearGradient(0, 0, 0, HEIGHT);
+      background.addColorStop(0, "#101b3f");
+      background.addColorStop(1, "#080d24");
+      context.fillStyle = background;
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+
+      context.fillStyle = "rgba(255,255,255,.75)";
+      context.font = "bold 12px Trebuchet MS";
+      context.textAlign = "left";
+      context.fillText(`LIVELLO ${levelIndex + 1} / 3`, 16, 24);
+
+      grid.forEach((row, rowIndex) => row.forEach((color, colIndex) => {
+        if (!color) return;
+        const position = bubblePosition(rowIndex, colIndex);
+        drawBubble(position.x, position.y, color);
+      }));
+
+      drawLaser();
+      drawBubble(SHOOTER.x, SHOOTER.y, currentColor, 21, helperMode === "bomb" ? "bomb" : "normal");
+      if (touchAimReady) {
+        context.strokeStyle = "#fff07a";
+        context.lineWidth = 4;
+        context.beginPath();
+        context.arc(SHOOTER.x, SHOOTER.y, 31, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = "#fff07a";
+        context.font = "bold 13px Trebuchet MS";
+        context.textAlign = "center";
+        context.fillText("MIRA ATTIVA", SHOOTER.x, SHOOTER.y + 48);
+      }
+      context.fillStyle = "rgba(255,255,255,.75)";
+      context.font = "bold 13px Trebuchet MS";
+      context.textAlign = "center";
+      context.fillText("PROSSIMA", 50, HEIGHT - 44);
+      drawBubble(50, HEIGHT - 20, nextColor, 14);
+
+      if (shot) drawBubble(shot.x, shot.y, shot.color, RADIUS, shot.special);
+    }
+
+    function aimVector() {
+      let dx = aim.x - SHOOTER.x;
+      let dy = aim.y - SHOOTER.y;
+      if (dy > -30) dy = -30;
+      const length = Math.hypot(dx, dy) || 1;
+      return { x: dx / length, y: dy / length };
+    }
+
+    function drawLaser() {
+      if (shot || (touchMode && !touchAimReady)) return;
+      let vector = aimVector();
+      let x = SHOOTER.x;
+      let y = SHOOTER.y;
+      context.save();
+      context.setLineDash([8, 7]);
+      context.lineWidth = 3;
+      context.strokeStyle = helperMode === "bomb" ? "rgba(255,195,118,.9)" : "rgba(111,239,255,.88)";
+      context.shadowColor = helperMode === "bomb" ? "#ffce5f" : "#69eaff";
+      context.shadowBlur = 9;
+      context.beginPath();
+      context.moveTo(x, y);
+      for (let step = 0; step < 150; step += 1) {
+        x += vector.x * 5;
+        y += vector.y * 5;
+        if (x <= RADIUS || x >= WIDTH - RADIUS) vector.x *= -1;
+        if (y <= RADIUS) break;
+        context.lineTo(x, y);
+      }
+      context.stroke();
+      context.restore();
+    }
+
+    function shoot() {
+      if (interactionLocked || shot || !overlayElement.hidden) return;
+      const vector = aimVector();
+      const special = helperMode === "bomb" && bombsAvailable > 0 ? "bomb" : "normal";
+      shot = { x: SHOOTER.x, y: SHOOTER.y, vx: vector.x * 9, vy: vector.y * 9, color: currentColor, special };
+      if (special === "bomb") {
+        bombsAvailable -= 1;
+        helperMode = "normal";
+        updateInfoPanel();
+      }
+      playSound("shot");
+      animateShot();
+    }
+
+    function animateShot() {
+      if (!shot) return;
+      shot.x += shot.vx;
+      shot.y += shot.vy;
+      if (shot.x <= RADIUS || shot.x >= WIDTH - RADIUS) {
+        shot.vx *= -1;
+        shot.x = Math.max(RADIUS, Math.min(WIDTH - RADIUS, shot.x));
+      }
+
+      let collided = shot.y <= RADIUS;
+      if (!collided) {
+        outer:
+        for (let row = 0; row < ROWS; row += 1) {
+          for (let col = 0; col < COLS; col += 1) {
+            if (!grid[row][col]) continue;
+            const position = bubblePosition(row, col);
+            if (Math.hypot(shot.x - position.x, shot.y - position.y) <= DIAMETER - 3) {
+              collided = true;
+              break outer;
+            }
+          }
+        }
+      }
+
+      if (collided) {
+        attachShot();
+        return;
+      }
+      draw();
+      animationFrame = requestAnimationFrame(animateShot);
+    }
+
+    function cellsInRadius(startRow, startCol, steps = 2) {
+      const queue = [{ row: startRow, col: startCol, depth: 0 }];
+      const visited = new Set();
+      const found = [];
+      while (queue.length) {
+        const cell = queue.shift();
+        const key = `${cell.row}:${cell.col}`;
+        if (visited.has(key) || !validCell(cell.row, cell.col)) continue;
+        visited.add(key);
+        found.push({ row: cell.row, col: cell.col });
+        if (cell.depth >= steps) continue;
+        neighbors(cell.row, cell.col).forEach(next => queue.push({ ...next, depth: cell.depth + 1 }));
+      }
+      return found;
+    }
+
+    function attachShot() {
+      let nearest = null;
+      let nearestDistance = Infinity;
+      for (let row = 0; row < ROWS; row += 1) {
+        for (let col = 0; col < COLS; col += 1) {
+          if (!validCell(row, col) || grid[row][col]) continue;
+          const position = bubblePosition(row, col);
+          const distance = Math.hypot(shot.x - position.x, shot.y - position.y);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = { row, col };
+          }
+        }
+      }
+      if (!nearest) {
+        endGame();
+        return;
+      }
+
+      const special = shot.special;
+      const shotColor = shot.color;
+      shot = null;
+
+      if (special === "bomb") {
+        const blast = cellsInRadius(nearest.row, nearest.col, 2);
+        let cleared = 0;
+        blast.forEach(cell => {
+          if (grid[cell.row][cell.col]) {
+            grid[cell.row][cell.col] = null;
+            cleared += 1;
+          }
+        });
+        const dropped = dropFloating();
+        playSound("bomb");
+        addScore(cleared * 18 + dropped * 15);
+        misses = 0;
+        messageElement.textContent = cleared ? `💥 Bomba esplosa: eliminate ${cleared} palline!` : "💥 Bomba esplosa: ha aperto la strada.";
+        finishTurn();
+        return;
+      }
+
+      grid[nearest.row][nearest.col] = shotColor;
+      playSound("impact");
+      const cluster = findCluster(nearest.row, nearest.col);
+      if (cluster.length >= 3) {
+        cluster.forEach(cell => { grid[cell.row][cell.col] = null; });
+        const dropped = dropFloating();
+        playSound("pop");
+        addScore(cluster.length * 10 + dropped * 15);
+        misses = 0;
+        messageElement.textContent = `${cluster.length} palline eliminate!`;
+      } else {
+        misses += 1;
+        messageElement.textContent = "Servono almeno tre palline dello stesso colore.";
+        if (misses >= currentLevel().missesBeforeRow) {
+          addRow();
+          misses = 0;
+          messageElement.textContent = "Attenzione: è scesa una nuova fila.";
+        }
+      }
+      finishTurn();
+    }
+
+    function finishTurn() {
+      currentColor = nextColor;
+      nextColor = randomPlayableColor();
+      if (isBoardEmpty()) {
+        completeLevel();
+        return;
+      }
+      if (lowestBubbleY() >= SHOOTER.y - 55) {
+        endGame();
+        return;
+      }
+      draw();
+    }
+
+    function completeLevel() {
+      cancelAnimationFrame(animationFrame);
+      touchAimReady = false;
+      interactionLocked = true;
+      addScore(currentLevel().completionBonus);
+      playSound("victory");
+      draw();
+      if (levelIndex < LEVELS.length - 1) {
+        messageElement.textContent = `🏆 Livello ${levelIndex + 1} completato! Si apre il livello ${levelIndex + 2}.`;
+        transitionTimer = window.setTimeout(() => startLevel(levelIndex + 1), 1200);
+        return;
+      }
+      messageElement.textContent = "🎆 Vittoria finale! Hai liberato tutti e tre i livelli.";
+      showOverlay("Vittoria finale! 🎆", `Hai completato Palline Laser con ${score} punti.`, "Gioca ancora");
+    }
+
+    function isBoardEmpty() {
+      return grid.every(row => row.every(color => !color));
+    }
+
+    function neighbors(row, col) {
+      const offsets = row % 2
+        ? [[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]]
+        : [[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]];
+      return offsets
+        .map(([rowOffset, colOffset]) => ({ row: row + rowOffset, col: col + colOffset }))
+        .filter(cell => validCell(cell.row, cell.col));
+    }
+
+    function findCluster(startRow, startCol) {
+      const color = grid[startRow][startCol];
+      const found = [];
+      const queue = [{ row: startRow, col: startCol }];
+      const visited = new Set();
+      while (queue.length) {
+        const cell = queue.shift();
+        const key = `${cell.row}:${cell.col}`;
+        if (visited.has(key) || grid[cell.row][cell.col] !== color) continue;
+        visited.add(key);
+        found.push(cell);
+        queue.push(...neighbors(cell.row, cell.col));
+      }
+      return found;
+    }
+
+    function dropFloating() {
+      const connected = new Set();
+      const queue = [];
+      for (let col = 0; col < COLS; col += 1) {
+        if (grid[0][col]) queue.push({ row: 0, col });
+      }
+      while (queue.length) {
+        const cell = queue.shift();
+        const key = `${cell.row}:${cell.col}`;
+        if (connected.has(key) || !grid[cell.row][cell.col]) continue;
+        connected.add(key);
+        queue.push(...neighbors(cell.row, cell.col));
+      }
+
+      let dropped = 0;
+      for (let row = 0; row < ROWS; row += 1) {
+        for (let col = 0; col < COLS; col += 1) {
+          if (grid[row][col] && !connected.has(`${row}:${col}`)) {
+            grid[row][col] = null;
+            dropped += 1;
+          }
+        }
+      }
+      return dropped;
+    }
+
+    function addRow() {
+      grid.pop();
+      grid.unshift(Array.from({ length: COLS }, (_, col) => {
+        if (!validCell(0, col)) return null;
+        if (Math.random() < Math.max(0.02, currentLevel().holeChance / 2)) return null;
+        return COLORS[(col + levelIndex + Math.floor(Math.random() * COLORS.length)) % COLORS.length];
+      }));
+    }
+
+    function lowestBubbleY() {
+      let lowest = 0;
+      grid.forEach((row, rowIndex) => row.forEach(color => {
+        if (color) lowest = Math.max(lowest, bubblePosition(rowIndex, 0).y);
+      }));
+      return lowest;
+    }
+
+    function addScore(points) {
+      score += points;
+      scoreElement.textContent = score;
+      if (score > best) {
+        best = score;
+        bestElement.textContent = best;
+        localStorage.setItem("family-bubble-laser-best", String(best));
+        leaderboard.record(best);
+      }
+    }
+
+    function endGame() {
+      cancelAnimationFrame(animationFrame);
+      clearTransitionTimer();
+      touchAimReady = false;
+      interactionLocked = true;
+      shot = null;
+      draw();
+      showOverlay("Partita terminata", `Le palline sono arrivate troppo in basso al livello ${levelIndex + 1}.`, "Nuova partita");
+    }
+
+    function pointerPosition(event) {
+      const rectangle = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rectangle.width;
+      const scaleY = canvas.height / rectangle.height;
+      return {
+        x: (event.clientX - rectangle.left) * scaleX,
+        y: (event.clientY - rectangle.top) * scaleY
+      };
+    }
+
+    function updateAim(event) {
+      aim = pointerPosition(event);
+      if (!shot) draw();
+    }
+
+    canvas.addEventListener("pointermove", event => {
+      if (event.pointerType === "mouse") updateAim(event);
+    });
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    canvas.addEventListener("pointerup", event => {
+      event.preventDefault();
+      if (event.pointerType !== "mouse") {
+        touchMode = true;
+        if (shot) return;
+        const point = pointerPosition(event);
+        if (!touchAimReady) {
+          if (Math.hypot(point.x - SHOOTER.x, point.y - SHOOTER.y) > 52) {
+            messageElement.textContent = "Prima tocca la pallina colorata di partenza in basso.";
+            return;
+          }
+          touchAimReady = true;
+          messageElement.textContent = "Mira: ora tocca il punto dove vuoi mandare la pallina.";
+          draw();
+          return;
+        }
+        updateAim(event);
+        touchAimReady = false;
+        shoot();
+        return;
+      }
+      updateAim(event);
+      shoot();
+    });
+
+    bombButton.addEventListener("click", () => {
+      if (interactionLocked || bombsAvailable <= 0 || shot) return;
+      helperMode = helperMode === "bomb" ? "normal" : "bomb";
+      updateInfoPanel();
+      draw();
+      messageElement.textContent = helperMode === "bomb"
+        ? "💣 Bomba pronta: il prossimo colpo esploderà all'impatto."
+        : "Bomba disattivata.";
+    });
+    document.getElementById("newGame").addEventListener("click", startGame);
+    document.getElementById("playAgain").addEventListener("click", startGame);
+    soundButton.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundButton.textContent = soundEnabled ? "🔊 Suono" : "🔇 Muto";
+      if (soundEnabled) playSound("pop");
+    });
+
+    createPaletteButtons();
+    startGame();
+  </script>
+</body>
+</html>

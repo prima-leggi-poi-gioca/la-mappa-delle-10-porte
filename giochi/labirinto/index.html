@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Labirinto Magico</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Trebuchet MS",Verdana,sans-serif;
+    background:radial-gradient(circle at 50% -10%,#3a3f6b,#1a1c30 60%,#0d0e1a);
+    color:#fff;min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:16px 10px 40px;
+    overflow-x:hidden;
+  }
+  @media (max-width:560px){ body{ padding-top:56px; } }
+  h1{
+    font-size:clamp(22px,5vw,32px);
+    background:linear-gradient(90deg,#7cf6ff,#c58bff,#ffd36e);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:1px;margin-bottom:2px;text-align:center;
+  }
+  .sub{font-size:13px;opacity:.8;margin-bottom:14px;text-align:center;}
+
+  .panel{
+    display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;
+    margin-bottom:14px;
+  }
+  button, select{
+    font-family:inherit;font-size:14px;font-weight:bold;
+    padding:9px 14px;border-radius:10px;border:none;cursor:pointer;
+    background:linear-gradient(180deg,#6a5cff,#4a3bd0);color:#fff;
+    box-shadow:0 4px 0 #2c2299;
+  }
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 #2c2299;}
+  select{background:#2a2c48;box-shadow:0 4px 0 #16172a;}
+  .stat{
+    background:rgba(255,255,255,.1);padding:8px 14px;border-radius:999px;
+    font-size:14px;font-weight:bold;
+  }
+
+  .stage{
+    background:rgba(255,255,255,.06);
+    border:2px solid rgba(255,255,255,.15);
+    border-radius:14px;
+    padding:12px;
+    width:min(544px, 100%);
+    box-shadow:0 20px 50px rgba(0,0,0,.4);
+  }
+  canvas{
+    display:block;
+    width:100%;max-width:100%;height:auto;
+    border-radius:8px;background:#12131f;
+  }
+
+  .pad{
+    margin-top:16px;
+    display:grid;
+    grid-template-columns:repeat(3,64px);
+    grid-template-rows:repeat(3,64px);
+    gap:8px;
+  }
+  .pad button{
+    font-size:22px;border-radius:14px;box-shadow:0 5px 0 #2c2299;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .pad .sp{visibility:hidden;}
+  .msg{margin-top:14px;font-size:18px;font-weight:bold;min-height:24px;text-align:center;
+    text-shadow:0 0 12px rgba(124,246,255,.6);}
+  .hint{margin-top:8px;font-size:12px;opacity:.65;text-align:center;max-width:340px;}
+  @media (max-width:520px){ .pad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);} }
+
+  .back{
+    position:fixed;top:12px;left:12px;z-index:40;
+    display:flex;align-items:center;gap:6px;
+    text-decoration:none;color:#fff;font-weight:bold;
+    background:rgba(20,22,46,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);border-radius:999px;
+    padding:8px 16px;font-size:15px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+  }
+  .back:hover{background:rgba(20,22,46,.9);}
+  .snd{
+    position:fixed;top:12px;right:12px;z-index:40;
+    width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:22px;
+    background:rgba(20,22,46,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);user-select:none;
+  }
+  .snd.on{background:rgba(40,150,90,.8);}
+  #stars{position:fixed;inset:0;z-index:-1;pointer-events:none;}
+  .star{position:absolute;border-radius:50%;background:#fff;animation:twinkle linear infinite;}
+  @keyframes twinkle{0%,100%{opacity:.15;}50%{opacity:.9;}}
+</style>
+<script>try{if(localStorage.getItem('mappa_aperta1')!=='1')location.replace('../../index.html#1')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+</head>
+<body>
+  <div id="stars"></div>
+  <a class="back" href="../../index.html#1">◀ Indietro</a>
+  <div class="snd on" id="snd" title="Accendi/Spegni il suono">🔊</div>
+
+  <h1>🌀 Labirinto Magico</h1>
+  <div class="sub">Guarda come nasce il labirinto, poi porta la 🟢 pallina fino alla 🏁 uscita!</div>
+
+  <div class="panel">
+    <button id="newBtn">✨ Nuovo labirinto</button>
+    <label class="stat">Difficoltà:
+      <select id="size">
+        <option value="10">Facile</option>
+        <option value="16" selected>Media</option>
+        <option value="24">Difficile</option>
+        <option value="34">Esperto</option>
+      </select>
+    </label>
+    <button id="solveBtn">💡 Mostra soluzione</button>
+  </div>
+
+  <div class="panel">
+    <div class="stat">👣 Mosse: <span id="moves">0</span></div>
+    <div class="stat">⏱️ Tempo: <span id="time">0.0</span>s</div>
+    <div class="stat">🏆 Vittorie: <span id="wins">0</span></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="c" width="520" height="520"></canvas>
+  </div>
+
+  <div class="pad">
+    <div class="sp"></div>
+    <button data-dir="up">▲</button>
+    <div class="sp"></div>
+    <button data-dir="left">◀</button>
+    <div class="sp"></div>
+    <button data-dir="right">▶</button>
+    <div class="sp"></div>
+    <button data-dir="down">▼</button>
+    <div class="sp"></div>
+  </div>
+
+  <div class="msg" id="msg"></div>
+  <div class="hint">Sul computer puoi usare anche le frecce della tastiera. Su telefono usa i tasti qui sopra.</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const movesEl = document.getElementById('moves');
+  const timeEl = document.getElementById('time');
+  const winsEl = document.getElementById('wins');
+  const msgEl = document.getElementById('msg');
+  const sizeSel = document.getElementById('size');
+
+  let N = 16;
+  let cell = 30;
+  let grid = [];          // walls: each cell {n,e,s,w:true} true = wall present
+  let player = {x:0,y:0};
+  let exit = {x:0,y:0};
+  let solutionPath = [];
+  let showSolution = false;
+  let moves = 0, wins = 0;
+  let startTime = 0, running = false, finished = false;
+  let genQueue = [];       // frames for generation animation
+  let animating = false;
+
+  // ---- sfondo di stelle ----
+  (function stelle(){
+    const wrap = document.getElementById('stars');
+    for(let i=0;i<60;i++){
+      const s = document.createElement('div');
+      s.className = 'star';
+      const sz = 1 + Math.random()*2.5;
+      s.style.width = sz+'px'; s.style.height = sz+'px';
+      s.style.left = (Math.random()*100)+'%';
+      s.style.top = (Math.random()*100)+'%';
+      s.style.animationDuration = (1.5 + Math.random()*3)+'s';
+      s.style.animationDelay = (Math.random()*3)+'s';
+      wrap.appendChild(s);
+    }
+  })();
+
+  // ---- suoni + tasto mute ----
+  let audioCtx = null, muted = false;
+  function sblocca(){
+    if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    else if(audioCtx.state==='suspended') audioCtx.resume();
+  }
+  window.addEventListener('pointerdown', sblocca, {once:true});
+  window.addEventListener('keydown', sblocca, {once:true});
+  function suona(f, dur, tipo, vol, scivola){
+    if(muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = tipo||'sine'; o.frequency.setValueAtTime(f,t);
+    if(scivola) o.frequency.exponentialRampToValueAtTime(scivola, t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.16, t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }
+  function suonoVittoria(){ [523,659,784,1047].forEach((f,i)=>suona(f,0.16,'triangle',0.2,i*0.12)); }
+  function suonoMuro(){ suona(140,0.08,'square',0.08); }
+  function suonoPasso(){ suona(520,0.045,'triangle',0.06,720); }
+  function suonoBomba(){
+    suona(90,0.55,'sawtooth',0.32,38);
+    suona(160,0.30,'square',0.16,55);
+    let n=0;
+    (function crepita(){
+      if(n++>=7) return;
+      suona(300+Math.random()*1400,0.05,'triangle',0.07);
+      setTimeout(crepita,45+Math.random()*40);
+    })();
+    suonoVittoria();
+  }
+  const sndBtn = document.getElementById('snd');
+  sndBtn.addEventListener('click', ()=>{
+    muted = !muted;
+    sndBtn.classList.toggle('on', !muted);
+    sndBtn.textContent = muted ? '🔇' : '🔊';
+    if(audioCtx && audioCtx.state==='suspended' && !muted) audioCtx.resume();
+  });
+
+  function makeGrid(){
+    grid = [];
+    for(let y=0;y<N;y++){
+      const row=[];
+      for(let x=0;x<N;x++) row.push({n:true,e:true,s:true,w:true,v:false});
+      grid.push(row);
+    }
+  }
+
+  // recursive backtracking, recording steps for animation
+  function generate(){
+    makeGrid();
+    genQueue = [];
+    const stack = [];
+    let cx=0, cy=0;
+    grid[cy][cx].v = true;
+    stack.push([cx,cy]);
+    while(stack.length){
+      [cx,cy] = stack[stack.length-1];
+      const nb = [];
+      if(cy>0 && !grid[cy-1][cx].v) nb.push(['n',cx,cy-1]);
+      if(cx<N-1 && !grid[cy][cx+1].v) nb.push(['e',cx+1,cy]);
+      if(cy<N-1 && !grid[cy+1][cx].v) nb.push(['s',cx,cy+1]);
+      if(cx>0 && !grid[cy][cx-1].v) nb.push(['w',cx-1,cy]);
+      if(nb.length===0){ stack.pop(); genQueue.push({cx,cy,pop:true}); continue; }
+      const [dir,nx,ny] = nb[Math.floor(Math.random()*nb.length)];
+      if(dir==='n'){ grid[cy][cx].n=false; grid[ny][nx].s=false; }
+      if(dir==='e'){ grid[cy][cx].e=false; grid[ny][nx].w=false; }
+      if(dir==='s'){ grid[cy][cx].s=false; grid[ny][nx].n=false; }
+      if(dir==='w'){ grid[cy][cx].w=false; grid[ny][nx].e=false; }
+      grid[ny][nx].v = true;
+      stack.push([nx,ny]);
+      genQueue.push({cx:nx,cy:ny});
+    }
+  }
+
+  function solve(){
+    // BFS from player-start (0,0) to exit
+    const q=[[0,0]];
+    const prev={};
+    const key=(x,y)=>x+','+y;
+    const seen=new Set([key(0,0)]);
+    while(q.length){
+      const [x,y]=q.shift();
+      if(x===exit.x && y===exit.y) break;
+      const c=grid[y][x];
+      const opts=[];
+      if(!c.n) opts.push([x,y-1]);
+      if(!c.e) opts.push([x+1,y]);
+      if(!c.s) opts.push([x,y+1]);
+      if(!c.w) opts.push([x-1,y]);
+      for(const [nx,ny] of opts){
+        if(!seen.has(key(nx,ny))){ seen.add(key(nx,ny)); prev[key(nx,ny)]=[x,y]; q.push([nx,ny]); }
+      }
+    }
+    const path=[];
+    let cur=[exit.x,exit.y];
+    while(cur){ path.push(cur); cur=prev[key(cur[0],cur[1])]; }
+    path.reverse();
+    solutionPath = path;
+  }
+
+  function draw(genUpTo){
+    const W = N*cell;
+    canvas.width = W; canvas.height = W;
+    ctx.fillStyle = '#12131f';
+    ctx.fillRect(0,0,W,W);
+
+    // faint visited cells during generation
+    if(genUpTo!==undefined){
+      ctx.fillStyle = 'rgba(124,246,255,0.10)';
+      for(let i=0;i<=genUpTo && i<genQueue.length;i++){
+        const f=genQueue[i];
+        ctx.fillRect(f.cx*cell, f.cy*cell, cell, cell);
+      }
+      const head = genQueue[Math.min(genUpTo,genQueue.length-1)];
+      if(head){ ctx.fillStyle='#ffd36e'; ctx.fillRect(head.cx*cell+2, head.cy*cell+2, cell-4, cell-4); }
+    }
+
+    // solution path
+    if(showSolution && solutionPath.length){
+      ctx.strokeStyle='rgba(255,120,200,0.55)';
+      ctx.lineWidth=Math.max(3,cell*0.32);
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.beginPath();
+      solutionPath.forEach(([x,y],i)=>{
+        const px=x*cell+cell/2, py=y*cell+cell/2;
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      });
+      ctx.stroke();
+    }
+
+    // walls
+    ctx.strokeStyle='#8f9bff';
+    ctx.lineWidth=Math.max(2,cell*0.12);
+    ctx.lineCap='round';
+    for(let y=0;y<N;y++){
+      for(let x=0;x<N;x++){
+        const c=grid[y][x]; const px=x*cell, py=y*cell;
+        ctx.beginPath();
+        if(c.n){ctx.moveTo(px,py);ctx.lineTo(px+cell,py);}
+        if(c.e){ctx.moveTo(px+cell,py);ctx.lineTo(px+cell,py+cell);}
+        if(c.s){ctx.moveTo(px,py+cell);ctx.lineTo(px+cell,py+cell);}
+        if(c.w){ctx.moveTo(px,py);ctx.lineTo(px,py+cell);}
+        ctx.stroke();
+      }
+    }
+
+    if(genUpTo===undefined){
+      // exit flag
+      ctx.font = Math.floor(cell*0.8)+'px serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🏁', exit.x*cell+cell/2, exit.y*cell+cell/2+1);
+      // player
+      ctx.fillStyle = finished ? '#7CFF9B' : '#5cff8a';
+      ctx.beginPath();
+      ctx.arc(player.x*cell+cell/2, player.y*cell+cell/2, cell*0.30, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,.55)';
+      ctx.beginPath();
+      ctx.arc(player.x*cell+cell/2-cell*0.09, player.y*cell+cell/2-cell*0.05, cell*0.05,0,Math.PI*2);
+      ctx.arc(player.x*cell+cell/2+cell*0.09, player.y*cell+cell/2-cell*0.05, cell*0.05,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  let genToken = 0;
+  function runGenAnimation(){
+    animating = true;
+    msgEl.textContent = 'Sto costruendo il labirinto…';
+    const myToken = ++genToken;
+    let i = 0;
+    const step = Math.max(1, Math.floor(genQueue.length/220));
+    const t0 = performance.now();
+
+    function finish(){
+      if(myToken !== genToken || !animating) return;
+      animating = false;
+      solve();
+      showSolution = false;
+      draw();
+      msgEl.textContent = 'Via! Porta la pallina alla bandiera 🏁';
+      startTime = performance.now();
+      running = true; finished = false;
+    }
+    // rete di sicurezza: se l'animazione non parte (scheda in secondo piano) finisci comunque
+    const safety = setTimeout(finish, 6000);
+
+    function frame(){
+      if(myToken !== genToken) return;
+      i += step;
+      draw(i);
+      // limita comunque a ~4 secondi di animazione
+      if(i < genQueue.length && (performance.now()-t0) < 4000){
+        requestAnimationFrame(frame);
+      } else {
+        clearTimeout(safety);
+        finish();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function newMaze(){
+    N = parseInt(sizeSel.value,10);
+    cell = Math.max(12, Math.floor(520/N));
+    player = {x:0,y:0};
+    exit = {x:N-1,y:N-1};
+    moves = 0; movesEl.textContent = '0';
+    timeEl.textContent = '0.0';
+    finished = false; running = false;
+    generate();
+    runGenAnimation();
+  }
+
+  function tryMove(dx,dy){
+    if(animating || finished || exploding) return;
+    const c = grid[player.y][player.x];
+    if(dx===1 && c.e){ suonoMuro(); return; }
+    if(dx===-1 && c.w){ suonoMuro(); return; }
+    if(dy===1 && c.s){ suonoMuro(); return; }
+    if(dy===-1 && c.n){ suonoMuro(); return; }
+    player.x += dx; player.y += dy;
+    moves++; movesEl.textContent = moves;
+    suonoPasso();
+    if(player.x===exit.x && player.y===exit.y){
+      finished = true; running = false;
+      wins++; winsEl.textContent = wins;
+      const t = ((performance.now()-startTime)/1000).toFixed(1);
+      msgEl.textContent = '💥 Bravissima! Uscita in '+moves+' mosse e '+t+'s — arriva un nuovo labirinto!';
+      suonoBomba();
+      boom(exit.x*cell+cell/2, exit.y*cell+cell/2);
+      return;
+    }
+    draw();
+  }
+
+  let exploding = false;
+  function boom(cx, cy){
+    exploding = true;
+    const parti = [];
+    for(let i=0;i<48;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = (0.6 + Math.random()*1.1) * cell * 3.4;
+      parti.push({
+        vx: Math.cos(a)*sp, vy: Math.sin(a)*sp,
+        col: ['#ffd36e','#ff8a3d','#fff2b0','#ff5c5c','#7cf6ff','#c58bff'][i%6],
+        sz: cell*(0.10 + Math.random()*0.16)
+      });
+    }
+    const t0 = performance.now();
+    const DUR = 1500;
+    function fr(){
+      const now = performance.now();
+      const k = (now - t0)/1000;
+      const p = Math.min(1, (now - t0)/DUR);
+      draw();
+      // lampo centrale
+      const flashR = cell*0.4 + p*cell*4.5;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p*1.25);
+      const g = ctx.createRadialGradient(cx,cy,0,cx,cy,flashR);
+      g.addColorStop(0,'rgba(255,255,240,0.95)');
+      g.addColorStop(0.4,'rgba(255,190,90,0.6)');
+      g.addColorStop(1,'rgba(255,120,60,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx,cy,flashR,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      // scintille
+      const life = Math.max(0, 1 - p);
+      for(const pt of parti){
+        const px = cx + pt.vx*k;
+        const py = cy + pt.vy*k + 0.5*cell*6*k*k;
+        ctx.save();
+        ctx.globalAlpha = life;
+        ctx.fillStyle = pt.col;
+        ctx.shadowColor = pt.col; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(px,py, pt.sz*(0.5+life*0.5), 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      if(p < 1){
+        requestAnimationFrame(fr);
+      } else {
+        exploding = false;
+        newMaze();
+      }
+    }
+    requestAnimationFrame(fr);
+  }
+
+  function tick(){
+    if(running && !finished){
+      timeEl.textContent = ((performance.now()-startTime)/1000).toFixed(1);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  document.getElementById('newBtn').addEventListener('click', newMaze);
+  document.getElementById('solveBtn').addEventListener('click', ()=>{
+    if(animating) return;
+    showSolution = !showSolution;
+    draw();
+  });
+  document.querySelectorAll('.pad button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const d=b.dataset.dir;
+      if(d==='up') tryMove(0,-1);
+      if(d==='down') tryMove(0,1);
+      if(d==='left') tryMove(-1,0);
+      if(d==='right') tryMove(1,0);
+    });
+  });
+  window.addEventListener('keydown', e=>{
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    if(e.key==='ArrowUp') tryMove(0,-1);
+    if(e.key==='ArrowDown') tryMove(0,1);
+    if(e.key==='ArrowLeft') tryMove(-1,0);
+    if(e.key==='ArrowRight') tryMove(1,0);
+  });
+
+  newMaze();
+  tick();
+})();
+</script>
+</body>
+</html>

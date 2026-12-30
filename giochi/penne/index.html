@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Acchiappa le Penne Blu</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0a1020;
+    font-family:'Segoe UI',system-ui,sans-serif; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  #bgvideoEsterno { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; filter:brightness(.55); }
+  #wrap > #game { position:relative; z-index:1; }
+
+  /* area di gioco verticale, stile "short" */
+  #game {
+    position:relative;
+    height:100%;
+    aspect-ratio:9/16;
+    max-width:100%;
+    overflow:hidden;
+    background:linear-gradient(#0e2f57 0%, #0b3f70 45%, #0a2c56 70%, #06203f 100%);
+    box-shadow:0 0 40px rgba(0,0,0,.6);
+  }
+  @media (max-aspect-ratio:9/16){ #game{ width:100%; height:auto; } }
+
+  #bgvideo {
+    position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; z-index:0; filter:brightness(.7) saturate(1.1);
+  }
+  canvas { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+
+  /* HUD */
+  #hud {
+    position:absolute; top:0; left:0; right:0; z-index:3;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:14px 16px; pointer-events:none;
+  }
+  .badge {
+    background:linear-gradient(#2b6cff,#1642c8);
+    color:#fff; font-weight:800; border-radius:14px;
+    padding:8px 14px; font-size:20px;
+    border:3px solid #fff;
+    box-shadow:0 4px 0 rgba(0,0,0,.35), 0 0 0 2px #1642c8;
+    display:flex; align-items:center; gap:8px;
+  }
+  .badge small { font-size:12px; font-weight:700; opacity:.85; display:block; }
+  #lives { background:linear-gradient(#ff5a6e,#c81e34); box-shadow:0 4px 0 rgba(0,0,0,.35),0 0 0 2px #c81e34; letter-spacing:1px; }
+  #lives span { font-size:17px; }
+  .hud-left { display:flex; flex-direction:column; gap:7px; align-items:flex-start; padding-top:44px; }
+  .tally { display:flex; gap:6px; }
+  .tally .t {
+    font-size:13px; font-weight:800; color:#fff;
+    background:rgba(10,20,40,.55); border:2px solid rgba(255,255,255,.35);
+    border-radius:10px; padding:3px 7px; display:flex; align-items:center; gap:3px;
+  }
+  .tally .t-good { border-color:rgba(120,200,255,.7); }
+  .tally .t-bad  { border-color:rgba(255,120,120,.7); }
+
+  /* schermate */
+  .screen {
+    position:absolute; inset:0; z-index:5;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:18px; padding:24px;
+    background:rgba(6,12,26,.78); backdrop-filter:blur(3px); color:#fff;
+  }
+  .screen h1 { font-size:32px; line-height:1.15; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+  .screen p { font-size:17px; max-width:34ch; opacity:.92; line-height:1.5; }
+  .btn {
+    font-size:22px; font-weight:800; color:#fff; cursor:pointer;
+    background:linear-gradient(#33c76b,#159a49);
+    border:4px solid #fff; border-radius:18px;
+    padding:14px 34px;
+    box-shadow:0 6px 0 rgba(0,0,0,.35);
+    transition:transform .08s;
+  }
+  .btn:active { transform:translateY(3px); box-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .hidden { display:none !important; }
+  .pen-demo { font-size:15px; opacity:.9; }
+
+  /* comandi tocco per cellulare */
+  #touchControls {
+    position:absolute; left:0; right:0; bottom:0; z-index:4;
+    display:flex; justify-content:space-between;
+    padding:16px; gap:14px; pointer-events:none;
+    background:linear-gradient(rgba(4,10,22,0), rgba(4,10,22,.55) 55%);
+  }
+  .tc-btn {
+    pointer-events:auto;
+    flex:1; max-width:170px; height:84px;
+    font-size:38px; line-height:1; color:#fff; font-weight:900;
+    background:rgba(18,42,86,.5);
+    border:3px solid rgba(255,255,255,.72);
+    border-radius:22px;
+    box-shadow:0 5px 0 rgba(0,0,0,.3);
+    display:flex; align-items:center; justify-content:center;
+    user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+    touch-action:none;
+  }
+  .tc-btn:active { background:rgba(60,120,220,.8); transform:translateY(3px); box-shadow:0 2px 0 rgba(0,0,0,.3); }
+  /* su PC con solo mouse i pulsanti non servono */
+  @media (hover:hover) and (pointer:fine) { #touchControls { display:none; } }
+  .final { font-size:26px; font-weight:800; color:#7ecbff; }
+  .back{
+    position:absolute;top:14px;left:16px;z-index:20;
+    display:inline-flex;align-items:center;gap:6px;
+    text-decoration:none;color:#fff;font-weight:800;
+    background:rgba(10,20,40,.72);border:2px solid rgba(255,255,255,.4);
+    border-radius:999px;padding:8px 14px;font-size:14px;
+    pointer-events:auto;
+  }
+  .back:hover{background:rgba(10,20,40,.85);}
+  .snd{
+    width:40px;height:40px;border-radius:50%;cursor:pointer;font-size:20px;
+    background:rgba(10,20,40,.55);border:2px solid rgba(255,255,255,.35);color:#fff;
+    display:flex;align-items:center;justify-content:center;user-select:none;
+    pointer-events:auto;position:relative;z-index:6;
+  }
+  .snd.on{background:rgba(40,150,90,.8);}
+</style>
+<script>try{if(localStorage.getItem('mappa_aperta4')!=='1')location.replace('../../index.html#4')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖋️</text></svg>">
+<style>#wrap,#game{background:linear-gradient(#16264a,#33558c)}</style>
+</head>
+<body>
+<div id="wrap">
+  
+  <div id="game">
+    
+    <canvas id="cv"></canvas>
+    <a class="back" href="../../index.html#4">◀ Indietro</a>
+
+    <div id="hud">
+      <div class="hud-left">
+        <div class="badge" id="score"><small>PUNTI</small><span id="scoreVal">0</span></div>
+        <div class="tally">
+          <span class="t t-good">👍 <b id="cGood">0</b></span>
+          <span class="t t-neu">🖐 <b id="cNeu">0</b></span>
+          <span class="t t-bad">👎 <b id="cBad">0</b></span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;align-items:center;">
+        <div class="badge" id="lives"><small>VITE</small><span id="livesVal">❤❤❤</span></div>
+        <button class="snd on" id="snd" title="Accendi/Spegni il suono">🔊</button>
+      </div>
+    </div>
+
+    <div id="touchControls">
+      <button class="tc-btn" id="btnLeft" aria-label="sinistra">◀</button>
+      <button class="tc-btn" id="btnRight" aria-label="destra">▶</button>
+    </div>
+
+    <div class="screen" id="startScreen">
+      <h1>✒️ Acchiappa<br>le Penne Blu</h1>
+      <p>Le penne cadono dall'alto. Muovi il portapenne a <b>destra</b> e <b>sinistra</b>.</p>
+      <p class="pen-demo">
+        👍 penna <b style="color:#5db6ff">blu</b> presa = <b>+10 punti</b><br>
+        🖐 penna <b style="color:#3fd07f">verde</b> o di altri colori = innocua, nessun punto<br>
+        👎 se ti tocca la penna <b style="color:#ff8a8a">rossa</b> = <b>−1 vita</b><br>
+        ⭐ penna <b style="color:#ffd84a">oro luminosa</b> presa = <b>+1 vita</b>
+      </p>
+      <p class="pen-demo">🖱️ mouse &nbsp;·&nbsp; ⌨️ frecce ← → &nbsp;·&nbsp; 👆 trascina o pulsanti</p>
+      <button class="btn" id="startBtn">GIOCA</button>
+    </div>
+
+    <div class="screen hidden" id="overScreen">
+      <h1>Partita finita!</h1>
+      <div class="final" id="finalTxt">Hai fatto 0 punti</div>
+      <p id="bestTxt"></p>
+      <button class="btn" id="againBtn">GIOCA ANCORA</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const scoreVal = document.getElementById('scoreVal');
+  const livesVal = document.getElementById('livesVal');
+  const startScreen = document.getElementById('startScreen');
+  const overScreen = document.getElementById('overScreen');
+  const finalTxt = document.getElementById('finalTxt');
+  const bestTxt = document.getElementById('bestTxt');
+  const bgvideo = document.getElementById('bgvideo');
+  const cGood = document.getElementById('cGood');
+  const cNeu = document.getElementById('cNeu');
+  const cBad = document.getElementById('cBad');
+  const MAX_LIVES = 5;
+
+  // ---- suoni di gioco (generati al volo, nessun file esterno necessario) ----
+  let audioCtx = null, muted = false;
+  function sbloccaAudio(){
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
+    } else if(audioCtx.state === 'suspended'){
+      audioCtx.resume();
+    }
+  }
+  window.addEventListener('pointerdown', sbloccaAudio, { once:true });
+  window.addEventListener('keydown', sbloccaAudio, { once:true });
+  const sndBtn = document.getElementById('snd');
+  sndBtn.addEventListener('click', ()=>{
+    muted = !muted;
+    sndBtn.classList.toggle('on', !muted);
+    sndBtn.textContent = muted ? '🔇' : '🔊';
+    if(audioCtx && audioCtx.state==='suspended' && !muted) audioCtx.resume();
+  });
+
+  function suona(note){
+    if(!audioCtx || muted) return;
+    const ora = audioCtx.currentTime;
+    note.forEach(function(nota, i){
+      const osc = audioCtx.createOscillator();
+      const vol = audioCtx.createGain();
+      osc.type = nota.tipo || 'sine';
+      osc.frequency.setValueAtTime(nota.freq, ora + nota.inizio);
+      if(nota.scivola) osc.frequency.exponentialRampToValueAtTime(nota.scivola, ora + nota.inizio + nota.durata);
+      vol.gain.setValueAtTime(0.0001, ora + nota.inizio);
+      vol.gain.exponentialRampToValueAtTime(nota.volume || 0.22, ora + nota.inizio + 0.015);
+      vol.gain.exponentialRampToValueAtTime(0.0001, ora + nota.inizio + nota.durata);
+      osc.connect(vol); vol.connect(audioCtx.destination);
+      osc.start(ora + nota.inizio);
+      osc.stop(ora + nota.inizio + nota.durata + 0.05);
+    });
+  }
+  // penna blu presa: bip allegro e breve
+  function suonoBlu(){ suona([{ freq:880, scivola:1320, durata:.12, inizio:0, tipo:'triangle', volume:.22 }]); }
+  // colpito dalla penna rossa: tono basso e cupo
+  function suonoRosso(){ suona([{ freq:220, scivola:90, durata:.28, inizio:0, tipo:'sawtooth', volume:.25 }]); }
+  // penna oro presa (vita in più): arpeggio luminoso
+  function suonoOro(){
+    suona([
+      { freq:660, durata:.10, inizio:0,   tipo:'sine', volume:.22 },
+      { freq:880, durata:.10, inizio:.09, tipo:'sine', volume:.22 },
+      { freq:1320,durata:.18, inizio:.18, tipo:'sine', volume:.24 }
+    ]);
+  }
+  // fine partita / record: melodia finale
+  function suonoFine(nuovoRecord){
+    if(nuovoRecord){
+      suona([
+        { freq:523, durata:.12, inizio:0,   tipo:'triangle', volume:.22 },
+        { freq:659, durata:.12, inizio:.11, tipo:'triangle', volume:.22 },
+        { freq:784, durata:.12, inizio:.22, tipo:'triangle', volume:.22 },
+        { freq:1047,durata:.30, inizio:.33, tipo:'triangle', volume:.26 }
+      ]);
+    } else {
+      suona([
+        { freq:392, durata:.16, inizio:0,   tipo:'sawtooth', volume:.2 },
+        { freq:330, durata:.22, inizio:.15, tipo:'sawtooth', volume:.2 }
+      ]);
+    }
+  }
+
+
+  // dimensione logica
+  let W = 405, H = 720, bottomUI = 16;
+  const touchDevice = !window.matchMedia('(hover:hover) and (pointer:fine)').matches
+                      || location.search.indexOf('touch') >= 0;
+  function resize(){
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = r.width; H = r.height;
+    bottomUI = touchDevice ? 116 : 16;   // spazio per i pulsanti ◀ ▶
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize);
+
+  // stato
+  let state = 'start';
+  let score = 0, lives = 3;
+  let nGood = 0, nNeu = 0, nBad = 0;
+  let pens = [], splashes = [], sparks = [], floaters = [];
+  let spawnTimer = 0, spawnGap = 900, elapsed = 0;
+  let goldTimer = 0;
+  let last = 0;
+
+  // controllo movimento con pulsanti / frecce
+  let moveDir = 0, moveSpeed = 0;
+  const CUP_SPEED = 300;   // px/s a regime: guidabile, si ferma subito al rilascio
+  const CUP_ACCEL = 900;   // px/s^2: piccola rampa iniziale per i tocchi brevi
+
+  function setLives(v){
+    lives = Math.max(0, Math.min(MAX_LIVES, v));
+    livesVal.textContent = lives > 0 ? '❤'.repeat(lives) : '—';
+  }
+  function updateHud(){
+    scoreVal.textContent = score;
+    cGood.textContent = nGood;
+    cNeu.textContent = nNeu;
+    cBad.textContent = nBad;
+  }
+
+  const WATER_H = 92;            // altezza fascia acqua (sopra la barra pulsanti)
+  const waterBottom = () => H - bottomUI;
+  const waterTop = () => waterBottom() - WATER_H;
+
+  // portapenne (cup)
+  const cup = { w: 92, h: 78, x: 0, get y(){ return waterTop() - this.h + 18; } };
+  let targetX = 0;
+
+  function reset(){
+    score = 0; nGood = 0; nNeu = 0; nBad = 0;
+    pens = []; splashes = []; sparks = []; floaters = [];
+    spawnTimer = 0; spawnGap = 950; elapsed = 0; goldTimer = 0;
+    cup.x = W/2 - cup.w/2; targetX = cup.x;
+    moveDir = 0; moveSpeed = 0; dirKeys.l = false; dirKeys.r = false;
+    setLives(3);
+    updateHud();
+  }
+
+  // tipi di penna. role: points | danger | neutral | life
+  const PEN_TYPES = {
+    blue:   { key:'blue',   body:'#2b7bff', cap:'#0c3fb0', role:'points',  weight:0.55 },
+    red:    { key:'red',    body:'#e8384f', cap:'#8f1020', role:'danger',  weight:0.22 },
+    green:  { key:'green',  body:'#25b06a', cap:'#0d6d3d', role:'neutral', weight:0.12 },
+    black:  { key:'black',  body:'#2f3540', cap:'#11151c', role:'neutral', weight:0.06 },
+    purple: { key:'purple', body:'#8b46d6', cap:'#4c1e80', role:'neutral', weight:0.05 },
+    gold:   { key:'gold',   body:'#ffcf3a', cap:'#b8860b', role:'life',    weight:0 },
+  };
+  const POOL = [PEN_TYPES.blue, PEN_TYPES.red, PEN_TYPES.green, PEN_TYPES.black, PEN_TYPES.purple];
+  function pickType(){
+    let r = Math.random(), acc = 0;
+    for(const t of POOL){ acc += t.weight; if(r <= acc) return t; }
+    return PEN_TYPES.blue;
+  }
+
+  function spawnPen(type){
+    type = type || pickType();
+    const x = 30 + Math.random() * (W - 60);
+    const speed = 118 + Math.random()*70 + elapsed*0.004; // accelera nel tempo
+    pens.push({
+      x, y:-40, vy: type.role==='life' ? speed*0.8 : speed,
+      rot:(Math.random()-0.5)*0.5, vr:(Math.random()-0.5)*1.5,
+      len:58, type, dead:false, glow:0
+    });
+  }
+
+  function addSplash(x){
+    splashes.push({ x, y:waterTop(), t:0, life:0.6 });
+    for(let i=0;i<10;i++){
+      sparks.push({
+        x, y:waterTop(),
+        vx:(Math.random()-0.5)*160, vy:-Math.random()*180-40,
+        t:0, life:0.5+Math.random()*0.3, c:'#bfe6ff'
+      });
+    }
+  }
+  function addCatchSparks(x,y,color){
+    const c = color || '#ffe46b';
+    for(let i=0;i<14;i++){
+      sparks.push({
+        x, y,
+        vx:(Math.random()-0.5)*220, vy:-Math.random()*220-60,
+        t:0, life:0.4+Math.random()*0.35, c
+      });
+    }
+  }
+  function addFloater(x,y,txt,color){
+    floaters.push({ x, y, txt, color:color||'#fff', t:0, life:0.9 });
+  }
+
+  // ---- disegno ----
+  function drawPen(p){
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    // alone dorato per la penna oro
+    if(p.type.role === 'life'){
+      const pulse = 14 + Math.sin(p.glow)*7;
+      ctx.save();
+      const rg = ctx.createRadialGradient(0,0,2, 0,0,pulse+18);
+      rg.addColorStop(0,'rgba(255,225,120,.55)');
+      rg.addColorStop(1,'rgba(255,215,80,0)');
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(0,0,pulse+18,0,7); ctx.fill();
+      ctx.restore();
+      ctx.shadowColor = 'rgba(255,220,90,.9)';
+      ctx.shadowBlur = pulse;
+    }
+    ctx.rotate(p.rot);
+    const L = p.len, w = 12;
+    // ombra
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath(); ctx.ellipse(3, 4, w/2, L/2, 0, 0, 7); ctx.fill();
+    // corpo
+    const g = ctx.createLinearGradient(-w/2,0,w/2,0);
+    g.addColorStop(0, p.type.body);
+    g.addColorStop(.5, '#ffffff');
+    g.addColorStop(.5, p.type.body);
+    g.addColorStop(1, p.type.cap);
+    ctx.fillStyle = p.type.body;
+    ctx.beginPath();
+    ctx.roundRect(-w/2, -L/2, w, L*0.72, 5);
+    ctx.fill();
+    ctx.fillStyle = g; ctx.globalAlpha = .35;
+    ctx.beginPath(); ctx.roundRect(-w/2, -L/2, w, L*0.72, 5); ctx.fill();
+    ctx.globalAlpha = 1;
+    // punta
+    ctx.fillStyle = p.type.cap;
+    ctx.beginPath();
+    ctx.moveTo(-w/2, L*0.22);
+    ctx.lineTo(w/2, L*0.22);
+    ctx.lineTo(0, L/2 + 6);
+    ctx.closePath(); ctx.fill();
+    // pallino punta
+    ctx.fillStyle = '#dfe7f0';
+    ctx.beginPath(); ctx.arc(0, L/2+6, 1.7, 0, 7); ctx.fill();
+    // clip cappuccio
+    ctx.fillStyle = p.type.cap;
+    ctx.fillRect(w/2-2, -L/2+4, 3, 16);
+    ctx.restore();
+  }
+
+  function drawCup(){
+    const x = cup.x, y = cup.y, w = cup.w, h = cup.h;
+    ctx.save();
+    // rete metallica
+    ctx.translate(x, y);
+    const grad = ctx.createLinearGradient(0,0,w,0);
+    grad.addColorStop(0,'#9aa3ad');
+    grad.addColorStop(.5,'#eef2f5');
+    grad.addColorStop(1,'#8b949e');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(4,0); ctx.lineTo(w-4,0);
+    ctx.lineTo(w-1,h); ctx.lineTo(1,h);
+    ctx.closePath(); ctx.fill();
+    // bordo superiore
+    ctx.fillStyle = '#f4f7f9';
+    ctx.beginPath(); ctx.ellipse(w/2, 0, w/2-2, 7, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#6b7480'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(w/2, 0, w/2-2, 7, 0, 0, 7); ctx.stroke();
+    // trama a griglia
+    ctx.strokeStyle = 'rgba(70,78,90,.45)'; ctx.lineWidth = 1;
+    for(let i=1;i<7;i++){ const gx=i*(w/7); ctx.beginPath(); ctx.moveTo(gx,2); ctx.lineTo(gx*0.96+w*0.02,h); ctx.stroke(); }
+    for(let j=1;j<6;j++){ const gy=j*(h/6); ctx.beginPath(); ctx.moveTo(2,gy); ctx.lineTo(w-2,gy); ctx.stroke(); }
+    // interno scuro
+    ctx.fillStyle = 'rgba(20,24,30,.28)';
+    ctx.beginPath(); ctx.ellipse(w/2, 2, w/2-8, 4, 0, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWater(t){
+    const top = waterTop(), bot = waterBottom();
+    ctx.save();
+    const g = ctx.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, 'rgba(40,120,200,.55)');
+    g.addColorStop(1, 'rgba(10,50,110,.8)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, top);
+    for(let x=0; x<=W; x+=10){
+      const y = top + Math.sin((x*0.05) + t*2.2)*4 + Math.sin((x*0.13)-t*1.4)*2;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, bot); ctx.lineTo(0, bot); ctx.closePath(); ctx.fill();
+    // riflesso linea
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for(let x=0; x<=W; x+=10){
+      const y = top + Math.sin((x*0.05) + t*2.2)*4 + Math.sin((x*0.13)-t*1.4)*2;
+      x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSplash(s){
+    const p = s.t / s.life;
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    ctx.strokeStyle = '#cfeaff';
+    ctx.lineWidth = 3;
+    const r = 6 + p*26;
+    ctx.beginPath(); ctx.arc(s.x, s.y, r, Math.PI, 2*Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---- loop ----
+  function update(dt, t){
+    elapsed += dt*1000;
+    // spawn penne normali
+    spawnTimer += dt*1000;
+    spawnGap = Math.max(430, 950 - elapsed*0.02);
+    if(spawnTimer >= spawnGap){ spawnTimer = 0; spawnPen(); }
+
+    // penna oro: ogni tanto, un po' più spesso se hai poche vite
+    goldTimer += dt*1000;
+    const goldEvery = lives <= 2 ? 12000 : 20000;
+    const hasGold = pens.some(p => p.type.role === 'life');
+    if(goldTimer >= goldEvery && !hasGold){ goldTimer = 0; spawnPen(PEN_TYPES.gold); }
+
+    // movimento del portapenne
+    if(moveDir !== 0){
+      // pulsanti / frecce: velocità controllata, si ferma appena rilasci
+      moveSpeed = Math.min(CUP_SPEED, moveSpeed + CUP_ACCEL * dt);
+      cup.x += moveDir * moveSpeed * dt;
+      targetX = cup.x;                 // niente scivolata dopo il rilascio
+    } else {
+      moveSpeed = 0;
+      // mouse / trascinamento: insegue dolcemente il punto toccato
+      cup.x += (targetX - cup.x) * Math.min(1, dt*12);
+    }
+    cup.x = Math.max(4, Math.min(W - cup.w - 4, cup.x));
+    if(moveDir === 0) targetX = Math.max(4, Math.min(W - cup.w - 4, targetX));
+
+    const catchY = cup.y + 6;
+    const inMouth  = x => x > cup.x + 8 && x < cup.x + cup.w - 8;
+    const touchCup = x => x > cup.x - 4 && x < cup.x + cup.w + 4;
+
+    for(const p of pens){
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt * 0.5;
+      p.glow += dt * 6;
+
+      if(p.dead) continue;
+
+      const tip = p.y + p.len/2;
+
+      // collisione col portapenne
+      if(tip >= catchY && p.y <= cup.y + cup.h){
+        if(p.type.role === 'danger'){
+          if(touchCup(p.x)){
+            p.dead = true;
+            nBad++;
+            setLives(lives - 1);
+            suonoRosso();
+            addFloater(p.x, catchY, '👎', '#ff7a7a');
+            flash = 0.4;
+            updateHud();
+            continue;
+          }
+        } else if(inMouth(p.x)){
+          p.dead = true;
+          if(p.type.role === 'points'){
+            score += 10; nGood++;
+            suonoBlu();
+            addFloater(p.x, catchY, '👍', '#8fd3ff');
+            addCatchSparks(p.x, catchY, '#7ec8ff');
+          } else if(p.type.role === 'life'){
+            nGood++;
+            setLives(lives + 1);
+            suonoOro();
+            addFloater(p.x, catchY, '⭐ +1 vita', '#ffd84a');
+            addCatchSparks(p.x, catchY, '#ffdf5e');
+          } else { // neutral
+            nNeu++;
+            addFloater(p.x, catchY, '🖐', '#e6ecf3');
+          }
+          updateHud();
+          continue;
+        }
+      }
+      // penna mancata: entra in acqua
+      if(p.y >= waterTop()){
+        p.dead = true;
+        addSplash(p.x);
+      }
+    }
+    pens = pens.filter(p => !p.dead && p.y < H + 80);
+
+    // particelle
+    for(const s of splashes){ s.t += dt; }
+    splashes = splashes.filter(s => s.t < s.life);
+    for(const k of sparks){
+      k.t += dt; k.x += k.vx*dt; k.y += k.vy*dt; k.vy += 520*dt;
+    }
+    sparks = sparks.filter(k => k.t < k.life);
+    for(const f of floaters){ f.t += dt; f.y -= 34*dt; }
+    floaters = floaters.filter(f => f.t < f.life);
+
+    if(flash > 0) flash -= dt;
+
+    if(lives <= 0){ gameOver(); }
+  }
+
+  let flash = 0;
+
+  function render(t){
+    ctx.clearRect(0,0,W,H);
+    // penne
+    for(const p of pens) drawPen(p);
+    // portapenne
+    drawCup();
+    // acqua sopra tutto (le penne "entrano")
+    drawWater(t);
+    for(const s of splashes) drawSplash(s);
+    for(const k of sparks){
+      ctx.globalAlpha = Math.max(0, 1 - k.t/k.life);
+      ctx.fillStyle = k.c;
+      ctx.beginPath(); ctx.arc(k.x, k.y, 3, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // icone di feedback (👍 🖐 👎 ⭐)
+    ctx.textAlign = 'center';
+    for(const f of floaters){
+      ctx.globalAlpha = Math.max(0, 1 - f.t/f.life);
+      ctx.font = '700 22px "Segoe UI Emoji","Segoe UI",sans-serif';
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.txt, f.x, f.y);
+      ctx.globalAlpha = 1;
+    }
+    ctx.textAlign = 'start';
+    if(flash > 0){
+      ctx.fillStyle = 'rgba(255,40,60,'+ (flash*1.6) +')';
+      ctx.fillRect(0,0,W,H);
+    }
+  }
+
+  function frame(ts){
+    if(!last) last = ts;
+    let dt = (ts - last) / 1000;
+    last = ts;
+    if(dt > 0.05) dt = 0.05;
+    const t = ts/1000;
+    if(state === 'play'){ update(dt, t); }
+    render(t);
+    requestAnimationFrame(frame);
+  }
+
+  // ---- input ----
+  function setTargetFromClientX(clientX){
+    const r = cv.getBoundingClientRect();
+    let x = (clientX - r.left);
+    moveDir = 0;                 // il trascinamento annulla i pulsanti
+    targetX = x - cup.w/2;
+  }
+  cv.addEventListener('mousemove', e => { if(state==='play' && moveDir===0) setTargetFromClientX(e.clientX); });
+  cv.addEventListener('touchstart', e => { if(state==='play'){ setTargetFromClientX(e.touches[0].clientX); e.preventDefault(); } }, {passive:false});
+  cv.addEventListener('touchmove', e => { if(state==='play'){ setTargetFromClientX(e.touches[0].clientX); e.preventDefault(); } }, {passive:false});
+
+  // direzione da pulsanti / frecce
+  const dirKeys = { l:false, r:false };
+  function refreshDir(){ moveDir = (dirKeys.r?1:0) - (dirKeys.l?1:0); }
+  window.addEventListener('keydown', e => {
+    if(e.key==='ArrowLeft'){ dirKeys.l = true; refreshDir(); }
+    if(e.key==='ArrowRight'){ dirKeys.r = true; refreshDir(); }
+    if((e.key===' '||e.key==='Enter') && state!=='play'){ startGame(); }
+  });
+  window.addEventListener('keyup', e => {
+    if(e.key==='ArrowLeft'){ dirKeys.l = false; refreshDir(); }
+    if(e.key==='ArrowRight'){ dirKeys.r = false; refreshDir(); }
+  });
+
+  // pulsanti tocco (◀ ▶) per cellulare: tieni premuto per muovere, rilascia per fermarti
+  const btnLeft = document.getElementById('btnLeft');
+  const btnRight = document.getElementById('btnRight');
+  function hold(btn, side){
+    const on = e => { e.preventDefault(); dirKeys[side] = true; refreshDir(); };
+    const off = e => { e.preventDefault(); dirKeys[side] = false; refreshDir(); };
+    btn.addEventListener('pointerdown', on);
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointerleave', off);
+    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('touchstart', on, {passive:false});
+    btn.addEventListener('touchend', off, {passive:false});
+    btn.addEventListener('touchcancel', off, {passive:false});
+  }
+  hold(btnLeft, 'l');
+  hold(btnRight, 'r');
+  if(touchDevice) document.getElementById('touchControls').style.display = 'flex';
+
+  // ---- schermate ----
+  function startGame(){
+    resize();
+    reset();
+    startScreen.classList.add('hidden');
+    overScreen.classList.add('hidden');
+    state = 'play';
+    try{ bgvideo.play(); }catch(e){}
+  }
+  function gameOver(){
+    state = 'over';
+    finalTxt.innerHTML = 'Hai fatto <b>' + score + '</b> punti' +
+      '<div style="font-size:15px;font-weight:600;color:#cdd8e6;margin-top:6px">' +
+      '👍 ' + nGood + ' blu &nbsp; 🖐 ' + nNeu + ' altre &nbsp; 👎 ' + nBad + ' rosse</div>';
+    let best = 0;
+    try{ best = parseInt(localStorage.getItem('penne_best')||'0',10); }catch(e){}
+    let nuovoRecord = false;
+    if(score > best){ best = score; nuovoRecord = true; try{ localStorage.setItem('penne_best', String(best)); }catch(e){} bestTxt.textContent = '🏆 Nuovo record!'; }
+    else { bestTxt.textContent = 'Record: ' + best + ' punti'; }
+    suonoFine(nuovoRecord);
+    overScreen.classList.remove('hidden');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

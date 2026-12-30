@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#3b174f">
+  <title>Flipper delle Stelle</title>
+  <style>
+    :root { font-family: "Trebuchet MS", Arial, sans-serif; color: #fff; scroll-behavior: smooth; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      background:
+        radial-gradient(circle at 20% 15%, #a94bba 0 2%, transparent 19%),
+        radial-gradient(circle at 80% 25%, #176f92 0 2%, transparent 21%),
+        linear-gradient(155deg, #17102f, #3b174f 55%, #082c45);
+    }
+    button, select { font: inherit; }
+    .game { width: min(680px, 100%); margin: auto; padding: 12px 12px 30px; text-align: center; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+    .back, .new-game, .game-select {
+      min-height: 40px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 999px;
+      padding: 9px 12px;
+      color: white;
+      background: rgba(12,8,37,.76);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .game-select { max-width: 190px; }
+    .game-select option { color: #29123a; background: white; }
+    h1 { margin: 14px 0 3px; font: clamp(2.2rem, 9vw, 4rem) Georgia, serif; color: #ffe06d; text-shadow: 0 0 16px #ff7bd1; }
+    .subtitle { margin: 0 0 10px; color: #e8dff3; }
+    .instructions {
+      width: min(94vw, 470px);
+      margin: 8px auto 10px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 12px;
+      background: rgba(12,8,37,.66);
+      color: #fff3a7;
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+    .stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 10px; }
+    .stat { min-width: 110px; padding: 7px 13px; border: 1px solid rgba(255,255,255,.22); border-radius: 13px; background: rgba(255,255,255,.09); }
+    .stat small { display: block; font-size: .67rem; font-weight: bold; letter-spacing: .1em; }
+    .stat strong { font-size: 1.45rem; }
+    .sound-button {
+      min-height: 42px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 999px;
+      padding: 8px 12px;
+      color: white;
+      background: rgba(12,8,37,.76);
+      cursor: pointer;
+    }
+    .canvas-wrap {
+      width: min(94vw, 470px);
+      margin: auto;
+      overflow: hidden;
+      border: 6px solid #e9bd55;
+      border-radius: 25px 25px 18px 18px;
+      background: #10162d;
+      box-shadow: 0 0 30px rgba(255,102,210,.35), inset 0 0 26px rgba(0,0,0,.5);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: pan-y; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: min(94vw, 470px); margin: 11px auto 0; }
+    .controls { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .flipper-button {
+      min-height: 58px;
+      border: 3px solid #fff3a7;
+      border-radius: 16px;
+      color: #fff;
+      background: linear-gradient(#f05eaf, #9c2773);
+      box-shadow: 0 6px 0 #571443;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .flipper-button:active, .flipper-button.active { transform: translateY(5px); box-shadow: 0 1px 0 #571443; }
+    .message { min-height: 25px; margin: 12px 0 0; color: #ffe99a; font-weight: bold; }
+    .help { margin: 6px auto 0; max-width: 480px; color: #e8dff3; font-size: .84rem; line-height: 1.45; }
+    @media (max-width: 480px) {
+      .game { padding-top: 7px; }
+      .topbar { font-size: .68rem; }
+      .back, .new-game, .game-select { padding: 8px; }
+      .canvas-wrap::after {
+        content: "Scorri in basso per vedere pallina e palette";
+        display: block;
+        padding: 8px;
+        color: #ffe99a;
+        background: #10162d;
+        font-size: .75rem;
+      }
+    }
+  </style>
+<script>try{if(localStorage.getItem('mappa_aperta10')!=='1')location.replace('../../index.html#10')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☄️</text></svg>">
+<style>.stats{flex-wrap:wrap}@media(max-width:520px){.stat{min-width:78px;padding:7px 9px}}</style>
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="back" href="../../index.html#10">◀ Indietro</a>
+      <button id="newGame" class="new-game" type="button">Nuova</button>
+    </div>
+    <h1>Flipper delle Stelle</h1>
+    <p class="subtitle">Tieni la pallina in gioco e colpisci stelle e respingenti.</p>
+    <p class="instructions"><b>Computer:</b> L lancia · A paletta sinistra · K paletta destra<br><b>Telefono:</b> tocca la pallina per lanciarla, poi tieni premute le palette sul tavolo.</p>
+    <div class="stats">
+      <div class="stat"><small>PUNTI</small><strong id="score">0</strong></div>
+      <div class="stat"><small>PALLINE</small><strong id="balls">3</strong></div>
+      <div class="stat"><small>RECORD</small><strong id="best">0</strong></div>
+      <div class="stat"><small>VITTORIA</small><strong>5.000</strong></div>
+      <button id="soundButton" class="sound-button" type="button">🔊 Suono</button>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="pinballCanvas" width="450" height="650" aria-label="Tavola del flipper"></canvas>
+    </div>
+    <div class="controls">
+      <button id="leftButton" class="flipper-button" type="button">◀ PALETTA</button>
+      <button id="rightButton" class="flipper-button" type="button">PALETTA ▶</button>
+    </div>
+    <p id="message" class="message" aria-live="polite">Premi L o tocca la pallina per lanciarla.</p>
+    <p class="help">I pulsanti rosa sotto il tavolo restano disponibili come comandi alternativi.</p>
+  </main>
+
+  <script src="game-leaderboard.js"></script>
+  <script>
+    const canvas = document.getElementById("pinballCanvas");
+    const context = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const ballsElement = document.getElementById("balls");
+    const bestElement = document.getElementById("best");
+    const messageElement = document.getElementById("message");
+    const soundButton = document.getElementById("soundButton");
+    const leftButton = document.getElementById("leftButton");
+    const rightButton = document.getElementById("rightButton");
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const WIN_SCORE = 5000;
+    const ball = {
+      x: 400, y: 575, vx: 0, vy: 0, radius: 9, waiting: true, launching: false,
+      motionX: 400, motionY: 575, motionSince: 0
+    };
+    const bumpers = [
+      { x: 125, y: 160, radius: 30, color: "#ff5da9", points: 100 },
+      { x: 315, y: 160, radius: 30, color: "#53d7ff", points: 100 },
+      { x: 220, y: 285, radius: 35, color: "#ffd557", points: 150 },
+      { x: 105, y: 370, radius: 25, color: "#75e58a", points: 80 },
+      { x: 335, y: 370, radius: 25, color: "#a981ff", points: 80 }
+    ];
+    const stars = [
+      { x: 220, y: 90, hit: false },
+      { x: 70, y: 260, hit: false },
+      { x: 370, y: 260, hit: false }
+    ];
+    let leftPressed = false;
+    let rightPressed = false;
+    let score = 0;
+    let balls = 3;
+    let lastTime = 0;
+    let animationFrame;
+    let finished = false;
+    let audioContext = null;
+    let soundEnabled = true;
+    let best = 0;
+    try {
+      best = Number(localStorage.getItem("family-pinball-best") || 0);
+    } catch (error) {
+      best = 0;
+    }
+    bestElement.textContent = best;
+    const leaderboard = FamilyGameLeaderboard.create("flipper", { initialScore: best, unit: "pt" });
+
+    function playTone(frequency, duration, type = "sine", volume = .045, endFrequency = frequency) {
+      if (!soundEnabled) return;
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      if (!audioContext) audioContext = new AudioContext();
+      if (audioContext.state === "suspended") audioContext.resume();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const now = audioContext.currentTime;
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now);
+      oscillator.stop(now + duration);
+    }
+
+    function playSound(name) {
+      if (name === "launch") playTone(210, .35, "sawtooth", .055, 780);
+      if (name === "flipper") playTone(125, .08, "square", .04, 210);
+      if (name === "bumper") playTone(720, .12, "sine", .06, 1100);
+      if (name === "star") playTone(980, .18, "sine", .055, 1450);
+      if (name === "drain") playTone(260, .45, "sawtooth", .055, 65);
+      if (name === "bonus") {
+        [620, 850, 1120].forEach((frequency, index) => {
+          window.setTimeout(() => playTone(frequency, .22, "sine", .05, frequency * 1.15), index * 110);
+        });
+      }
+      if (name === "sad") {
+        playTone(330, .28, "triangle", .055, 250);
+        window.setTimeout(() => playTone(230, .38, "triangle", .055, 120), 220);
+      }
+      if (name === "victory") {
+        [523, 659, 784, 1046].forEach((frequency, index) => {
+          window.setTimeout(() => playTone(frequency, .3, "sine", .055, frequency * 1.12), index * 130);
+        });
+      }
+    }
+
+    function startGame() {
+      cancelAnimationFrame(animationFrame);
+      score = 0;
+      balls = 3;
+      finished = false;
+      scoreElement.textContent = score;
+      renderBalls();
+      stars.forEach(star => { star.hit = false; });
+      resetBall();
+      lastTime = performance.now();
+      messageElement.textContent = "Premi L o tocca la pallina per lanciarla.";
+      animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function resetBall() {
+      ball.x = 400;
+      ball.y = 575;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.waiting = true;
+      ball.launching = false;
+      ball.motionX = ball.x;
+      ball.motionY = ball.y;
+      ball.motionSince = performance.now();
+    }
+
+    function renderBalls() {
+      ballsElement.textContent = Array.from({ length: 3 }, (_, index) => index < balls ? "⚪" : "⚫").join(" ");
+      ballsElement.setAttribute("aria-label", `${balls} palline rimaste`);
+    }
+
+    function loseBall() {
+      if (ball.waiting || finished) return;
+      playSound("drain");
+      balls -= 1;
+      renderBalls();
+      if (balls <= 0) {
+        finishGame(false);
+      } else {
+        resetBall();
+        const ballWord = balls === 1 ? "pallina" : "palline";
+        messageElement.textContent = `Pallina persa. Resta ${balls} ${ballWord}: premi L o tocca la pallina.`;
+      }
+    }
+
+    function launchBall() {
+      if (!ball.waiting || balls <= 0) return;
+      ball.waiting = false;
+      ball.launching = true;
+      ball.vx = 0;
+      ball.vy = -610;
+      ball.motionX = ball.x;
+      ball.motionY = ball.y;
+      ball.motionSince = performance.now();
+      playSound("launch");
+      messageElement.textContent = "La pallina sale nel corridoio di lancio!";
+    }
+
+    function gameLoop(time) {
+      const delta = Math.min(.025, (time - lastTime) / 1000 || .016);
+      lastTime = time;
+      update(delta);
+      draw();
+      animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function update(delta) {
+      if (ball.waiting || finished) return;
+      if (![ball.x, ball.y, ball.vx, ball.vy].every(Number.isFinite)) {
+        loseBall();
+        return;
+      }
+      if (ball.launching) {
+        ball.y += ball.vy * delta;
+        if (ball.y <= 55) {
+          ball.y = 55;
+          ball.launching = false;
+          ball.vx = -225;
+          ball.vy = 75;
+          messageElement.textContent = "Ora usa A e K oppure tocca le palette!";
+        }
+        trackBallMotion();
+        return;
+      }
+      ball.vy += 275 * delta;
+      ball.x += ball.vx * delta;
+      ball.y += ball.vy * delta;
+
+      if (ball.x - ball.radius < 18) {
+        ball.x = 18 + ball.radius;
+        ball.vx = Math.abs(ball.vx) * .92;
+      }
+      if (ball.x + ball.radius > WIDTH - 18) {
+        ball.x = WIDTH - 18 - ball.radius;
+        ball.vx = -Math.abs(ball.vx) * .92;
+      }
+      if (ball.y - ball.radius < 18) {
+        ball.y = 18 + ball.radius;
+        ball.vy = Math.abs(ball.vy) * .94;
+      }
+
+      bumpers.forEach(bumper => collideBumper(bumper));
+      stars.forEach(star => collideStar(star));
+      collideGuide(18, 470, 116, 548, 1);
+      collideGuide(WIDTH - 18, 470, 334, 548, -1);
+      collideFlipper(130, 565, leftPressed ? -.52 : .65, true);
+      collideFlipper(320, 565, rightPressed ? .52 : -.65, false);
+
+      if (ball.y > HEIGHT + 20 || ball.x < -50 || ball.x > WIDTH + 50 || ball.y < -100) {
+        loseBall();
+        return;
+      }
+      trackBallMotion();
+    }
+
+    function trackBallMotion() {
+      const now = performance.now();
+      if (Math.hypot(ball.x - ball.motionX, ball.y - ball.motionY) >= 12) {
+        ball.motionX = ball.x;
+        ball.motionY = ball.y;
+        ball.motionSince = now;
+      } else if (now - ball.motionSince > 4000) {
+        loseBall();
+      }
+    }
+
+    function collideGuide(startX, startY, endX, endY, direction) {
+      const lineX = endX - startX;
+      const lineY = endY - startY;
+      const lengthSquared = lineX * lineX + lineY * lineY;
+      const projection = Math.max(0, Math.min(1, ((ball.x - startX) * lineX + (ball.y - startY) * lineY) / lengthSquared));
+      const closestX = startX + projection * lineX;
+      const closestY = startY + projection * lineY;
+      const dx = ball.x - closestX;
+      const dy = ball.y - closestY;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= ball.radius + 3) return;
+      const normalX = direction * .62;
+      const normalY = -.78;
+      const approach = ball.vx * normalX + ball.vy * normalY;
+      if (approach >= 0) return;
+      ball.x = closestX + normalX * (ball.radius + 4);
+      ball.y = closestY + normalY * (ball.radius + 4);
+      ball.vx -= 1.8 * approach * normalX;
+      ball.vy -= 1.8 * approach * normalY;
+    }
+
+    function collideBumper(bumper) {
+      const dx = ball.x - bumper.x;
+      const dy = ball.y - bumper.y;
+      const distance = Math.hypot(dx, dy);
+      const minimum = ball.radius + bumper.radius;
+      if (distance >= minimum || distance === 0) return;
+      const normalX = dx / distance;
+      const normalY = dy / distance;
+      ball.x = bumper.x + normalX * minimum;
+      ball.y = bumper.y + normalY * minimum;
+      const speed = Math.max(330, Math.hypot(ball.vx, ball.vy) * 1.08);
+      ball.vx = normalX * speed;
+      ball.vy = normalY * speed;
+      playSound("bumper");
+      addScore(bumper.points);
+    }
+
+    function collideStar(star) {
+      if (star.hit || Math.hypot(ball.x - star.x, ball.y - star.y) > 25) return;
+      star.hit = true;
+      playSound("star");
+      addScore(250);
+      if (stars.every(item => item.hit)) {
+        addScore(750);
+        playSound("bonus");
+        window.setTimeout(() => stars.forEach(item => { item.hit = false; }), 800);
+        messageElement.textContent = "Tutte le stelle! Bonus 750!";
+      }
+    }
+
+    function flipperEndpoints(pivotX, pivotY, angle, isLeft) {
+      const length = 86;
+      const direction = isLeft ? 1 : -1;
+      return {
+        x: pivotX + Math.cos(angle) * length * direction,
+        y: pivotY + Math.sin(angle) * length * direction
+      };
+    }
+
+    function collideFlipper(pivotX, pivotY, angle, isLeft) {
+      const end = flipperEndpoints(pivotX, pivotY, angle, isLeft);
+      const lineX = end.x - pivotX;
+      const lineY = end.y - pivotY;
+      const lengthSquared = lineX * lineX + lineY * lineY;
+      const projection = Math.max(0, Math.min(1, ((ball.x - pivotX) * lineX + (ball.y - pivotY) * lineY) / lengthSquared));
+      const closestX = pivotX + projection * lineX;
+      const closestY = pivotY + projection * lineY;
+      const dx = ball.x - closestX;
+      const dy = ball.y - closestY;
+      const distance = Math.hypot(dx, dy);
+      if (distance > ball.radius + 9 || ball.vy < -280) return;
+      const normalX = distance ? dx / distance : 0;
+      const normalY = distance ? dy / distance : -1;
+      ball.x = closestX + normalX * (ball.radius + 10);
+      ball.y = closestY + normalY * (ball.radius + 10);
+      ball.vx += (isLeft ? 115 : -115) + normalX * 120;
+      ball.vy = -Math.max(390, Math.abs(ball.vy) * .95);
+      if ((isLeft && leftPressed) || (!isLeft && rightPressed)) ball.vy -= 100;
+    }
+
+    function addScore(points) {
+      score += points;
+      scoreElement.textContent = score;
+      if (score > best) {
+        best = score;
+        bestElement.textContent = best;
+        try {
+          localStorage.setItem("family-pinball-best", String(best));
+        } catch (error) {
+          // Il gioco continua anche quando il browser non consente il salvataggio locale.
+        }
+        leaderboard.record(best);
+      }
+      if (score >= WIN_SCORE && !finished) finishGame(true);
+    }
+
+    function finishGame(won) {
+      finished = true;
+      ball.waiting = true;
+      if (!won) ball.x = -50;
+      if (won) {
+        playSound("victory");
+        messageElement.textContent = `🏆 Vittoria! Hai raggiunto ${score} punti. Premi Nuova.`;
+      } else {
+        playSound("sad");
+        messageElement.textContent = `Partita persa: ${score} punti. Premi Nuova.`;
+      }
+    }
+
+    function draw() {
+      const gradient = context.createLinearGradient(0, 0, 0, HEIGHT);
+      gradient.addColorStop(0, "#22255d");
+      gradient.addColorStop(1, "#160e2f");
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.strokeStyle = "#66dfff";
+      context.lineWidth = 4;
+      context.strokeRect(18, 18, WIDTH - 36, HEIGHT - 36);
+      context.beginPath();
+      context.moveTo(370, 620);
+      context.lineTo(370, 120);
+      context.quadraticCurveTo(370, 48, 420, 42);
+      context.strokeStyle = "#e9bd55";
+      context.lineWidth = 5;
+      context.stroke();
+
+      context.fillStyle = "rgba(255,255,255,.08)";
+      for (let index = 0; index < 14; index += 1) {
+        context.beginPath();
+        context.arc((index * 79) % WIDTH, (index * 113) % 500, 2, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      bumpers.forEach(bumper => drawBumper(bumper));
+      stars.forEach(star => drawStar(star));
+      drawFlipper(130, 565, leftPressed ? -.52 : .65, true);
+      drawFlipper(320, 565, rightPressed ? .52 : -.65, false);
+      context.fillStyle = "#8b3978";
+      context.beginPath();
+      context.moveTo(18, 470);
+      context.lineTo(116, 548);
+      context.lineTo(18, 575);
+      context.fill();
+      context.beginPath();
+      context.moveTo(WIDTH - 18, 470);
+      context.lineTo(334, 548);
+      context.lineTo(WIDTH - 18, 575);
+      context.fill();
+      if (ball.x >= 0) drawBall();
+      if (finished) drawResult();
+    }
+
+    function drawResult() {
+      context.fillStyle = "rgba(15, 10, 38, .82)";
+      context.fillRect(42, 245, WIDTH - 84, 130);
+      context.strokeStyle = finished && balls > 0 ? "#ffe36e" : "#ff8aa8";
+      context.lineWidth = 4;
+      context.strokeRect(42, 245, WIDTH - 84, 130);
+      context.fillStyle = "#ffffff";
+      context.textAlign = "center";
+      context.font = "bold 31px Georgia";
+      context.fillText(balls > 0 ? "VITTORIA!" : "PARTITA PERSA", WIDTH / 2, 302);
+      context.font = "bold 17px Trebuchet MS";
+      context.fillText(`${score} punti - premi Nuova`, WIDTH / 2, 341);
+    }
+
+    function drawBumper(bumper) {
+      const glow = context.createRadialGradient(bumper.x - 8, bumper.y - 9, 2, bumper.x, bumper.y, bumper.radius);
+      glow.addColorStop(0, "white");
+      glow.addColorStop(.25, bumper.color);
+      glow.addColorStop(1, "#44204f");
+      context.beginPath();
+      context.arc(bumper.x, bumper.y, bumper.radius, 0, Math.PI * 2);
+      context.fillStyle = glow;
+      context.shadowColor = bumper.color;
+      context.shadowBlur = 15;
+      context.fill();
+      context.shadowBlur = 0;
+      context.strokeStyle = "#fff7b8";
+      context.lineWidth = 3;
+      context.stroke();
+    }
+
+    function drawStar(star) {
+      context.save();
+      context.translate(star.x, star.y);
+      context.fillStyle = star.hit ? "rgba(255,255,255,.18)" : "#ffe36e";
+      context.font = "bold 34px Georgia";
+      context.textAlign = "center";
+      context.fillText("★", 0, 10);
+      context.restore();
+    }
+
+    function drawFlipper(pivotX, pivotY, angle, isLeft) {
+      const end = flipperEndpoints(pivotX, pivotY, angle, isLeft);
+      context.beginPath();
+      context.moveTo(pivotX, pivotY);
+      context.lineTo(end.x, end.y);
+      context.strokeStyle = "#ff70b9";
+      context.lineWidth = 18;
+      context.lineCap = "round";
+      context.stroke();
+      context.strokeStyle = "#fff3a7";
+      context.lineWidth = 4;
+      context.stroke();
+    }
+
+    function drawBall() {
+      const ballGradient = context.createRadialGradient(ball.x - 3, ball.y - 4, 1, ball.x, ball.y, ball.radius);
+      ballGradient.addColorStop(0, "white");
+      ballGradient.addColorStop(.35, "#d8e8f2");
+      ballGradient.addColorStop(1, "#697986");
+      context.beginPath();
+      context.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+      context.fillStyle = ballGradient;
+      context.fill();
+    }
+
+    const activeInputs = { left: new Set(), right: new Set() };
+
+    function setFlipper(side, active, inputId = side) {
+      const inputs = activeInputs[side];
+      const wasActive = inputs.size > 0;
+      if (active) inputs.add(inputId);
+      else inputs.delete(inputId);
+      if (side === "left") {
+        leftPressed = inputs.size > 0;
+        leftButton.classList.toggle("active", leftPressed);
+      } else {
+        rightPressed = inputs.size > 0;
+        rightButton.classList.toggle("active", rightPressed);
+      }
+      if (active && !wasActive) playSound("flipper");
+    }
+
+    function bindButton(button, side) {
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        setFlipper(side, true, `pointer-${event.pointerId}`);
+        try {
+          button.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Il rilascio viene comunque gestito dagli eventi globali.
+        }
+      });
+      const release = event => setFlipper(side, false, `pointer-${event.pointerId}`);
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", release);
+    }
+    bindButton(leftButton, "left");
+    bindButton(rightButton, "right");
+
+    function canvasPoint(event) {
+      const bounds = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - bounds.left) * WIDTH / bounds.width,
+        y: (event.clientY - bounds.top) * HEIGHT / bounds.height
+      };
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+      const point = canvasPoint(event);
+      if (ball.waiting && Math.hypot(point.x - ball.x, point.y - ball.y) <= 42) {
+        event.preventDefault();
+        launchBall();
+        return;
+      }
+      if (!ball.waiting && point.y >= 500) {
+        event.preventDefault();
+        const side = point.x < WIDTH / 2 ? "left" : "right";
+        setFlipper(side, true, `canvas-${event.pointerId}`);
+        try {
+          canvas.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Il rilascio viene comunque gestito dalla finestra.
+        }
+      }
+    });
+    const releaseCanvasPointer = event => {
+      setFlipper("left", false, `canvas-${event.pointerId}`);
+      setFlipper("right", false, `canvas-${event.pointerId}`);
+    };
+    canvas.addEventListener("pointerup", releaseCanvasPointer);
+    canvas.addEventListener("pointercancel", releaseCanvasPointer);
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    document.querySelector(".controls").addEventListener("contextmenu", event => event.preventDefault());
+    document.addEventListener("keydown", event => {
+      const key = event.key.toLowerCase();
+      if (key === "a") {
+        event.preventDefault();
+        setFlipper("left", true, "keyboard-a");
+      }
+      if (key === "k") {
+        event.preventDefault();
+        setFlipper("right", true, "keyboard-k");
+      }
+      if (key === "l") {
+        event.preventDefault();
+        launchBall();
+      }
+    });
+    document.addEventListener("keyup", event => {
+      const key = event.key.toLowerCase();
+      if (key === "a") setFlipper("left", false, "keyboard-a");
+      if (key === "k") setFlipper("right", false, "keyboard-k");
+    });
+    window.addEventListener("blur", () => {
+      activeInputs.left.clear();
+      activeInputs.right.clear();
+      setFlipper("left", false);
+      setFlipper("right", false);
+    });
+    document.getElementById("newGame").addEventListener("click", startGame);
+    soundButton.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundButton.textContent = soundEnabled ? "🔊 Suono" : "🔇 Muto";
+      if (soundEnabled) playSound("bonus");
+    });
+    startGame();
+  </script>
+</body>
+</html>

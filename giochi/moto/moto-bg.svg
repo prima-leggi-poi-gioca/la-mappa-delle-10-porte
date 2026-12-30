@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15264a"/>
+      <stop offset="0.55" stop-color="#3a5a8c"/>
+      <stop offset="1" stop-color="#ff9a5a"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#41475f"/>
+      <stop offset="1" stop-color="#20233a"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <circle cx="330" cy="64" r="30" fill="#ffd76e" opacity="0.95"/>
+  <circle cx="330" cy="64" r="44" fill="none" stroke="#ffd76e" stroke-width="6" opacity="0.35"/>
+
+  <polygon points="0,160 400,80 400,150 0,225" fill="#27405c"/>
+  <polygon points="0,225 400,150 400,300 0,300" fill="url(#road)"/>
+
+  <g opacity="0.85">
+    <rect x="95" y="180" width="10" height="40" fill="#ffe08a" transform="rotate(14 100 200)"/>
+    <rect x="205" y="150" width="10" height="52" fill="#ffe08a" transform="rotate(14 210 176)"/>
+    <rect x="315" y="118" width="10" height="66" fill="#ffe08a" transform="rotate(14 320 151)"/>
+    <rect x="60" y="200" width="10" height="40" fill="#fff" opacity="0.8" transform="rotate(14 65 220)"/>
+    <rect x="152" y="166" width="10" height="50" fill="#fff" opacity="0.8" transform="rotate(14 157 191)"/>
+    <rect x="262" y="132" width="10" height="62" fill="#fff" opacity="0.8" transform="rotate(14 267 163)"/>
+  </g>
+
+  <text x="70" y="160" font-size="95">🏍️</text>
+  <text x="52" y="285" font-size="30" fill="#ffffff" opacity="0.9" font-family="Arial">MOTO</text>
+</svg>

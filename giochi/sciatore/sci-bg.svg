@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f274a"/>
+      <stop offset="0.5" stop-color="#2f5f9e"/>
+      <stop offset="1" stop-color="#bfe4ff"/>
+    </linearGradient>
+    <linearGradient id="slope" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef6ff"/>
+      <stop offset="1" stop-color="#cfe0f2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <circle cx="320" cy="55" r="30" fill="#ffffff" opacity="0.95"/>
+  <circle cx="320" cy="55" r="44" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.35"/>
+
+  <polygon points="0,120 120,40 230,120 150,150" fill="#dfeaf7" opacity="0.7"/>
+  <polygon points="250,150 400,70 400,150 320,180" fill="#eef5fd" opacity="0.8"/>
+
+  <polygon points="0,160 400,0 400,300 0,300" fill="url(#slope)"/>
+
+  <g>
+    <rect x="70" y="55" width="7" height="95" fill="#b0433a" transform="rotate(40 73 105)"/>
+    <polygon points="77,42 115,58 77,66" fill="#ff5c4f" transform="rotate(9 77 55)"/>
+    <rect x="290" y="-40" width="7" height="95" fill="#3a5fb0" transform="rotate(40 293 8)"/>
+    <polygon points="297,-53 335,-37 297,-29" fill="#4f86ff" transform="rotate(9 297 -40)"/>
+    <rect x="145" y="10" width="7" height="95" fill="#b0433a" transform="rotate(40 148 60)"/>
+    <polygon points="152,-3 190,13 152,21" fill="#ff5c4f" transform="rotate(9 152 10)"/>
+    <rect x="365" y="-85" width="7" height="95" fill="#3a5fb0" transform="rotate(40 368 -38)"/>
+    <polygon points="372,-98 410,-82 372,-74" fill="#4f86ff" transform="rotate(9 372 -85)"/>
+  </g>
+
+  <text x="60" y="175" font-size="95">⛷️</text>
+  <text x="52" y="285" font-size="30" fill="#1b3a5c" opacity="0.9" font-family="Arial" font-weight="bold">SCIATORE</text>
+</svg>

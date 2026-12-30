@@ -1,0 +1,1006 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#b73c77">
+  <title>Caramelle in Festa</title>
+  <style>
+    :root { font-family: "Trebuchet MS", Arial, sans-serif; color: #572544; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255,255,255,.7) 0 3%, transparent 4%),
+        radial-gradient(circle at 85% 25%, rgba(255,255,255,.55) 0 2%, transparent 3%),
+        linear-gradient(145deg, #ffd2e7, #f8b5d8 48%, #c9b4ff);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button, select { font: inherit; }
+    .game { width: min(680px, 100%); margin: auto; padding: 14px 12px 32px; text-align: center; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .back, .new-game, .game-select {
+      min-height: 40px;
+      border: 1px solid rgba(87,37,68,.18);
+      border-radius: 999px;
+      padding: 9px 13px;
+      color: #572544;
+      background: rgba(255,255,255,.76);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .game-select { max-width: 188px; }
+    h1 { margin: 16px 0 3px; font: clamp(2.2rem, 9vw, 4rem) Georgia, serif; color: #a52c69; }
+    .subtitle { margin: 0 0 12px; }
+    .scores { display: flex; justify-content: center; gap: 9px; margin-bottom: 11px; }
+    .score {
+      min-width: 100px;
+      padding: 7px 12px;
+      border: 2px solid rgba(183,60,119,.16);
+      border-radius: 13px;
+      background: rgba(255,255,255,.68);
+    }
+    .score small { display: block; font-size: .68rem; font-weight: bold; letter-spacing: .09em; }
+    .score strong { font-size: 1.4rem; }
+    .goals {
+      width: min(94vw, 520px);
+      margin: 0 auto 10px;
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: rgba(255,255,255,.7);
+      box-shadow: 0 8px 18px rgba(101,35,78,.12);
+    }
+    .goals strong { display: block; margin-bottom: 6px; color: #8d285e; }
+    .level-instruction {
+      margin: 0 0 9px;
+      color: #703451;
+      font-size: .92rem;
+      line-height: 1.4;
+    }
+    .goal-list { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .goal-chip { padding: 6px 10px; border-radius: 999px; color: white; font-weight: bold; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+    .goal-chip.complete { outline: 4px solid #70c96c; }
+    .toolbox {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(141,40,94,.16);
+    }
+    .toolbox[hidden] { display: none; }
+    .tool-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tool-button,
+    .palette-button {
+      min-height: 40px;
+      border: 1px solid rgba(141,40,94,.2);
+      border-radius: 999px;
+      background: #fff;
+      color: #6b244d;
+      cursor: pointer;
+    }
+    .tool-button {
+      padding: 8px 14px;
+      font-weight: bold;
+    }
+    .tool-button.active {
+      background: #a52c69;
+      color: white;
+      box-shadow: 0 0 0 3px rgba(165,44,105,.18);
+    }
+    .tool-button:disabled,
+    .palette-button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+    .tool-status {
+      font-size: .86rem;
+      color: #7f3f60;
+      font-weight: bold;
+    }
+    .paintbrush-colors {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .palette-button {
+      width: 38px;
+      min-width: 38px;
+      padding: 0;
+      border-radius: 50%;
+      position: relative;
+    }
+    .palette-button::after {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.78);
+      background: var(--chip-color);
+      box-shadow: inset 3px 4px 4px rgba(255,255,255,.42), inset -3px -4px 4px rgba(74,20,58,.18);
+    }
+    .palette-button.selected {
+      box-shadow: 0 0 0 4px rgba(165,44,105,.2);
+      border-color: #a52c69;
+    }
+    .tool-hint {
+      margin: 8px 0 0;
+      color: #7d365d;
+      font-size: .82rem;
+      line-height: 1.4;
+    }
+    .board-wrap {
+      width: min(94vw, 520px);
+      margin: auto;
+      position: relative;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 9px;
+      border: 7px solid #a52c69;
+      border-radius: 19px;
+      background: rgba(255,255,255,.45);
+      box-shadow: 0 14px 38px rgba(101,35,78,.25), inset 0 0 0 3px rgba(255,255,255,.5);
+      touch-action: manipulation;
+    }
+    .board.paintbrush-mode .tile { cursor: copy; }
+    .tile {
+      position: relative;
+      min-width: 0;
+      border: 0;
+      border-radius: 12px;
+      background: rgba(255,255,255,.35);
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .tile.paint-target { box-shadow: inset 0 0 0 3px rgba(165,44,105,.24); }
+    .candy {
+      position: absolute;
+      inset: 12%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid rgba(255,255,255,.72);
+      box-shadow: inset 3px 4px 4px rgba(255,255,255,.5), inset -3px -4px 5px rgba(74,20,58,.2), 0 3px 6px rgba(89,35,70,.22);
+      transition: transform .16s, opacity .2s;
+    }
+    .type-0 { border-radius: 50%; background: #ff4f72; }
+    .type-1 { border-radius: 34% 66% 34% 66%; background: #ffcc3d; transform: rotate(45deg) scale(.82); }
+    .type-2 { border-radius: 50% 50% 18% 18%; background: #45c8ed; }
+    .type-3 { border-radius: 18px; background: #78d76e; }
+    .type-4 { border-radius: 50%; background: #9e70ef; }
+    .type-4::after { content: ""; position: absolute; inset: 36% -14%; border-top: 5px solid rgba(255,255,255,.6); transform: rotate(-25deg); }
+    .type-5 { border-radius: 60% 20% 60% 20%; background: #ff914d; transform: rotate(-18deg); }
+    .face-piece {
+      border-radius: 50%;
+      transform: none !important;
+      font-size: clamp(1.15rem, 3.6vw, 1.85rem);
+      text-shadow: 0 1px 2px rgba(0,0,0,.2);
+    }
+    .face-piece.color-0 { background: #ff607e; }
+    .face-piece.color-1 { background: #ffd34f; }
+    .face-piece.color-2 { background: #57d5ff; }
+    .face-piece.color-3 { background: #83df74; }
+    .face-piece.color-4 { background: #b48bff; }
+    .face-piece.color-5 { background: #ffac64; }
+    .flag-piece {
+      inset: 8%;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+    .flag-pole {
+      position: absolute;
+      left: 31%;
+      top: 12%;
+      width: 7%;
+      height: 72%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #9a6e46, #6b3c1b);
+      box-shadow: 0 2px 4px rgba(0,0,0,.22);
+    }
+    .flag-cloth {
+      position: absolute;
+      left: 36%;
+      top: 18%;
+      width: 44%;
+      height: 34%;
+      border-radius: 0 10px 10px 0;
+      clip-path: polygon(0 0, 100% 12%, 80% 50%, 100% 88%, 0 100%);
+      box-shadow: inset 3px 4px 4px rgba(255,255,255,.32), 0 3px 6px rgba(89,35,70,.2);
+    }
+    .flag-piece.color-0 .flag-cloth { background: #ff4f72; }
+    .flag-piece.color-1 .flag-cloth { background: #ffd34f; }
+    .flag-piece.color-2 .flag-cloth { background: #57d5ff; }
+    .flag-piece.color-3 .flag-cloth { background: #83df74; }
+    .flag-piece.color-4 .flag-cloth { background: #b48bff; }
+    .flag-piece.color-5 .flag-cloth { background: #ff9c56; }
+    .bomb-piece {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #67666f 0 20%, #2f2f36 58%, #131318 100%);
+      color: #fff59c;
+      font-size: clamp(1rem, 3.3vw, 1.6rem);
+    }
+    .bomb-piece::after {
+      content: "✦";
+      position: absolute;
+      top: 12%;
+      right: 12%;
+      color: #ffcc3d;
+      font-size: .82rem;
+      text-shadow: 0 0 8px rgba(255,225,94,.72);
+    }
+    .tile.selected { outline: 4px solid #fff; box-shadow: 0 0 0 3px #a52c69; z-index: 2; }
+    .tile.selected .candy { transform: scale(1.13); }
+    .tile.selected .type-1 { transform: rotate(45deg) scale(.94); }
+    .tile.removing .candy { animation: pop .3s ease forwards; }
+    @keyframes pop { 50% { transform: scale(1.35) rotate(12deg); } 100% { transform: scale(0); opacity: 0; } }
+    .message { min-height: 25px; margin: 11px 0 0; color: #8d285e; font-weight: bold; }
+    .help { margin: 7px auto 0; max-width: 520px; font-size: .86rem; line-height: 1.45; }
+    .celebration {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 9;
+    }
+    .celebration[hidden] { display: none; }
+    .celebration-piece,
+    .celebration-firework {
+      position: absolute;
+      top: -10vh;
+      animation-fill-mode: forwards;
+    }
+    .celebration-piece {
+      width: 12px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--confetti-color);
+      transform: rotate(var(--tilt));
+      animation: confetti-fall var(--duration) linear forwards;
+    }
+    .celebration-firework {
+      top: auto;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      color: var(--firework-color);
+      box-shadow:
+        0 0 0 0 currentColor,
+        0 0 0 0 currentColor,
+        0 0 0 0 currentColor,
+        0 0 0 0 currentColor;
+      animation: firework-burst 1.2s ease-out forwards;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translate3d(0, -10vh, 0) rotate(var(--tilt)); opacity: 0; }
+      12% { opacity: 1; }
+      100% { transform: translate3d(var(--drift), 110vh, 0) rotate(calc(var(--tilt) + 540deg)); opacity: 0; }
+    }
+    @keyframes firework-burst {
+      0% { opacity: 0; transform: scale(.3); box-shadow: 0 0 0 0 currentColor; }
+      18% { opacity: 1; transform: scale(1); }
+      100% {
+        opacity: 0;
+        transform: scale(1.85);
+        box-shadow:
+          0 -44px 0 3px currentColor,
+          0 44px 0 3px currentColor,
+          -44px 0 0 3px currentColor,
+          44px 0 0 3px currentColor,
+          -30px -30px 0 3px currentColor,
+          30px 30px 0 3px currentColor,
+          -30px 30px 0 3px currentColor,
+          30px -30px 0 3px currentColor;
+      }
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(71,23,57,.72);
+      z-index: 10;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay-card {
+      width: min(390px, 100%);
+      padding: 28px;
+      border-radius: 20px;
+      background: #fff6fb;
+      box-shadow: 0 20px 70px rgba(0,0,0,.35);
+    }
+    .overlay-card h2 { margin: 0 0 8px; font: 2.2rem Georgia, serif; }
+    @media (max-width: 480px) {
+      .game { padding-top: 8px; }
+      .topbar { font-size: .72rem; }
+      .back, .new-game, .game-select { padding: 8px 9px; }
+      .board { gap: 3px; padding: 6px; border-width: 5px; }
+      .tool-row { gap: 6px; }
+      .tool-button { padding-inline: 11px; }
+    }
+  </style>
+<script>try{if(localStorage.getItem('mappa_aperta3')!=='1')location.replace('../../index.html#3')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍬</text></svg>">
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="back" href="../../index.html#3">◀ Indietro</a>
+      <button id="newGame" class="new-game" type="button">Nuova</button>
+    </div>
+    <h1>Caramelle in Festa</h1>
+    <p class="subtitle">Scambia due dolcetti vicini e allineane almeno tre.</p>
+    <div class="scores">
+      <div class="score"><small>PUNTI</small><strong id="score">0</strong></div>
+      <div class="score"><small>MOSSE</small><strong id="moves">30</strong></div>
+      <div class="score"><small>RECORD</small><strong id="best">0</strong></div>
+    </div>
+    <div class="goals">
+      <strong id="goalTitle">Livello 1 di 3</strong>
+      <p id="levelInstruction" class="level-instruction"></p>
+      <div id="goalList" class="goal-list"></div>
+      <div id="toolbox" class="toolbox" hidden>
+        <div class="tool-row">
+          <button id="paintbrushToggle" class="tool-button" type="button" hidden>🎨 Attiva pennello</button>
+          <span id="toolStatus" class="tool-status"></span>
+        </div>
+        <div id="paintbrushColors" class="paintbrush-colors" hidden></div>
+        <p id="toolHint" class="tool-hint"></p>
+      </div>
+    </div>
+    <div class="board-wrap">
+      <div id="board" class="board" aria-label="Tavola delle caramelle"></div>
+    </div>
+    <p id="message" class="message" aria-live="polite">Scegli una caramella e poi una vicina.</p>
+    <p id="help" class="help">Funziona con mouse e dito. Ogni cascata di caramelle aumenta il punteggio.</p>
+  </main>
+
+  <div id="celebration" class="celebration" hidden aria-hidden="true"></div>
+
+  <div id="gameOver" class="overlay" hidden>
+    <div class="overlay-card">
+      <h2 id="overlayTitle">Partita terminata</h2>
+      <p id="overlayText"></p>
+      <button id="playAgain" class="new-game" type="button">Gioca ancora</button>
+    </div>
+  </div>
+
+  <script src="game-sounds.js"></script>
+  <script src="game-leaderboard.js"></script>
+  <script>
+    const SIZE = 8;
+    const TYPES = 6;
+    const PIECES = [
+      { name: "Rosso", color: "#ff4f72", face: "😀" },
+      { name: "Giallo", color: "#ffd34f", face: "😄" },
+      { name: "Azzurro", color: "#57d5ff", face: "😎" },
+      { name: "Verde", color: "#83df74", face: "🥳" },
+      { name: "Viola", color: "#b48bff", face: "🤩" },
+      { name: "Arancione", color: "#ff9c56", face: "😊" }
+    ];
+    const LEVELS = [
+      {
+        name: "Livello 1 di 3 · Caramelle classiche",
+        theme: "candy",
+        moves: 30,
+        bombChance: 0,
+        paintbrushes: 0,
+        goals: [
+          { color: 0, name: "Rosso", count: 20, chip: "#e83e60" },
+          { color: 1, name: "Giallo", count: 20, chip: "#d9a900" }
+        ],
+        instruction: "Obiettivo classico: raccogli 20 rosse e 20 gialle con le caramelle originali.",
+        help: "Mouse o dito: scambia due tessere vicine per creare gruppi da tre o più."
+      },
+      {
+        name: "Livello 2 di 3 · Faccine colorate",
+        theme: "faces",
+        moves: 30,
+        bombChance: 0.08,
+        paintbrushes: 0,
+        goals: [
+          { color: 0, name: "Rosso", count: 20, chip: "#e83e60" },
+          { color: 1, name: "Giallo", count: 20, chip: "#d9a900" }
+        ],
+        instruction: "Le caramelle diventano faccine: le bombe 💣 compaiono ogni tanto e liberano l'area vicina.",
+        help: "Le bombe esplodono se le scambi oppure se un gruppo si forma accanto a loro."
+      },
+      {
+        name: "Livello 3 di 3 · Bandiere colorate",
+        theme: "flags",
+        moves: 30,
+        bombChance: 0.1,
+        paintbrushes: 4,
+        goals: [
+          { color: 0, name: "Rosso", count: 20, chip: "#e83e60" },
+          { color: 1, name: "Giallo", count: 20, chip: "#d9a900" }
+        ],
+        instruction: "Le faccine diventano bandiere: usa bombe e pennello per raggiungere 20 rosse e 20 gialle.",
+        help: "Tocca Attiva pennello, scegli il colore e poi tocca una bandiera per cambiarla."
+      }
+    ];
+    const boardElement = document.getElementById("board");
+    const scoreElement = document.getElementById("score");
+    const movesElement = document.getElementById("moves");
+    const bestElement = document.getElementById("best");
+    const messageElement = document.getElementById("message");
+    const helpElement = document.getElementById("help");
+    const goalTitleElement = document.getElementById("goalTitle");
+    const goalListElement = document.getElementById("goalList");
+    const levelInstructionElement = document.getElementById("levelInstruction");
+    const toolboxElement = document.getElementById("toolbox");
+    const paintbrushToggle = document.getElementById("paintbrushToggle");
+    const toolStatusElement = document.getElementById("toolStatus");
+    const paintbrushColorsElement = document.getElementById("paintbrushColors");
+    const toolHintElement = document.getElementById("toolHint");
+    const celebrationElement = document.getElementById("celebration");
+    const gameOverElement = document.getElementById("gameOver");
+    const overlayTitleElement = document.getElementById("overlayTitle");
+    const overlayTextElement = document.getElementById("overlayText");
+    const playAgainButton = document.getElementById("playAgain");
+    let board = [];
+    let selected = null;
+    let score = 0;
+    let moves = 0;
+    let busy = false;
+    let currentLevelIndex = 0;
+    let goalCounts = {};
+    let paintbrushes = 0;
+    let paintbrushActive = false;
+    let paintbrushColor = 0;
+    let best = Number(localStorage.getItem("family-candy-match-best") || 0);
+    bestElement.textContent = best;
+    const leaderboard = FamilyGameLeaderboard.create("caramelle", { initialScore: best, unit: "pt" });
+
+    const wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+    const randomType = () => Math.floor(Math.random() * TYPES);
+    const keyOf = (row, col) => `${row}:${col}`;
+    const parseKey = key => {
+      const [row, col] = key.split(":").map(Number);
+      return { row, col };
+    };
+    const currentLevel = () => LEVELS[currentLevelIndex];
+    const isBomb = piece => piece?.kind === "bomb";
+    const isNormal = piece => piece?.kind === "normal";
+
+    function createPaletteButtons() {
+      paintbrushColorsElement.innerHTML = "";
+      PIECES.forEach((piece, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "palette-button";
+        button.style.setProperty("--chip-color", piece.color);
+        button.setAttribute("aria-label", `Scegli il colore ${piece.name}`);
+        button.addEventListener("click", () => {
+          paintbrushColor = index;
+          if (paintbrushes > 0) paintbrushActive = true;
+          updateToolbox();
+          render();
+          if (paintbrushes > 0) messageElement.textContent = `🎨 Pennello pronto: tocca una bandiera ${piece.name.toLowerCase()}.`;
+        });
+        paintbrushColorsElement.append(button);
+      });
+    }
+
+    function updateBodyClasses() {
+      document.body.classList.toggle("stage-two", currentLevel().theme === "faces");
+      document.body.classList.toggle("stage-three", currentLevel().theme === "flags");
+      boardElement.classList.toggle("paintbrush-mode", paintbrushActive);
+    }
+
+    function resetGoals() {
+      goalCounts = {};
+      currentLevel().goals.forEach(goal => {
+        goalCounts[goal.color] = 0;
+      });
+      renderGoals();
+    }
+
+    function renderGoals() {
+      goalTitleElement.textContent = currentLevel().name;
+      levelInstructionElement.textContent = currentLevel().instruction;
+      helpElement.textContent = currentLevel().help;
+      goalListElement.innerHTML = "";
+      currentLevel().goals.forEach(goal => {
+        const value = Math.min(goal.count, goalCounts[goal.color] || 0);
+        const chip = document.createElement("span");
+        chip.className = `goal-chip${value >= goal.count ? " complete" : ""}`;
+        chip.style.background = goal.chip;
+        chip.textContent = `${goal.name}: ${value}/${goal.count}`;
+        goalListElement.append(chip);
+      });
+      updateToolbox();
+    }
+
+    function updateToolbox() {
+      const level = currentLevel();
+      const hasBombs = level.bombChance > 0;
+      const hasPaintbrush = level.paintbrushes > 0;
+      toolboxElement.hidden = !hasBombs && !hasPaintbrush;
+      paintbrushToggle.hidden = !hasPaintbrush;
+      paintbrushColorsElement.hidden = !hasPaintbrush;
+      if (hasPaintbrush) {
+        paintbrushToggle.disabled = paintbrushes <= 0;
+        paintbrushToggle.classList.toggle("active", paintbrushActive && paintbrushes > 0);
+        paintbrushToggle.textContent = paintbrushes > 0
+          ? `🎨 ${paintbrushActive ? "Pennello attivo" : "Attiva pennello"}`
+          : "🎨 Pennello finito";
+        [...paintbrushColorsElement.children].forEach((button, index) => {
+          button.classList.toggle("selected", index === paintbrushColor);
+          button.disabled = paintbrushes <= 0;
+        });
+        toolStatusElement.textContent = `Pennelli rimasti: ${paintbrushes}`;
+      } else {
+        toolStatusElement.textContent = hasBombs ? "Livello speciale con bombe occasionali" : "";
+      }
+      const notes = [];
+      if (hasBombs) notes.push("💣 Le bombe esplodono se le scambi oppure se un gruppo si forma accanto a loro.");
+      if (hasPaintbrush) notes.push("🎨 Attiva il pennello, scegli il colore e poi tocca una bandiera per cambiarla.");
+      toolHintElement.textContent = notes.join(" ");
+      updateBodyClasses();
+    }
+
+    function createPiece(allowBomb = true) {
+      const level = currentLevel();
+      if (allowBomb && level.bombChance > 0 && Math.random() < level.bombChance) return { kind: "bomb" };
+      return { kind: "normal", color: randomType() };
+    }
+
+    function sameColor(first, second) {
+      return isNormal(first) && isNormal(second) && first.color === second.color;
+    }
+
+    function createBoard() {
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      for (let row = 0; row < SIZE; row += 1) {
+        for (let col = 0; col < SIZE; col += 1) {
+          let piece;
+          do {
+            piece = createPiece(true);
+          } while (
+            isNormal(piece) && (
+              (col >= 2 && sameColor(piece, board[row][col - 1]) && sameColor(piece, board[row][col - 2])) ||
+              (row >= 2 && sameColor(piece, board[row - 1][col]) && sameColor(piece, board[row - 2][col]))
+            )
+          );
+          board[row][col] = piece;
+        }
+      }
+    }
+
+    function pieceLabel(piece) {
+      if (!piece) return "spazio vuoto";
+      if (piece.kind === "bomb") return "bomba";
+      return PIECES[piece.color].name.toLowerCase();
+    }
+
+    function buildPieceElement(piece) {
+      const candy = document.createElement("span");
+      if (piece.kind === "bomb") {
+        candy.className = "candy bomb-piece";
+        candy.textContent = "💣";
+        return candy;
+      }
+
+      if (currentLevel().theme === "candy") {
+        candy.className = `candy type-${piece.color}`;
+        return candy;
+      }
+
+      if (currentLevel().theme === "faces") {
+        candy.className = `candy face-piece color-${piece.color}`;
+        candy.textContent = PIECES[piece.color].face;
+        return candy;
+      }
+
+      candy.className = `candy flag-piece color-${piece.color}`;
+      const pole = document.createElement("span");
+      pole.className = "flag-pole";
+      const cloth = document.createElement("span");
+      cloth.className = "flag-cloth";
+      candy.append(pole, cloth);
+      return candy;
+    }
+
+    function render(removing = new Set()) {
+      boardElement.innerHTML = "";
+      updateBodyClasses();
+      for (let row = 0; row < SIZE; row += 1) {
+        for (let col = 0; col < SIZE; col += 1) {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "tile";
+          if (selected && selected.row === row && selected.col === col) tile.classList.add("selected");
+          if (removing.has(keyOf(row, col))) tile.classList.add("removing");
+          if (paintbrushActive && currentLevel().theme === "flags" && isNormal(board[row][col])) tile.classList.add("paint-target");
+          tile.setAttribute("aria-label", `${pieceLabel(board[row][col])}, riga ${row + 1}, colonna ${col + 1}`);
+          tile.addEventListener("click", () => choose(row, col));
+          if (board[row][col]) tile.append(buildPieceElement(board[row][col]));
+          boardElement.append(tile);
+        }
+      }
+    }
+
+    function updateBest() {
+      if (score <= best) return;
+      best = score;
+      bestElement.textContent = best;
+      localStorage.setItem("family-candy-match-best", String(best));
+      leaderboard.record(best);
+    }
+
+    function showOverlay(title, text, buttonText) {
+      overlayTitleElement.textContent = title;
+      overlayTextElement.textContent = text;
+      playAgainButton.textContent = buttonText;
+      gameOverElement.hidden = false;
+    }
+
+    function clearCelebration() {
+      celebrationElement.hidden = true;
+      celebrationElement.innerHTML = "";
+    }
+
+    function launchCelebration() {
+      clearCelebration();
+      celebrationElement.hidden = false;
+      for (let index = 0; index < 34; index += 1) {
+        const piece = document.createElement("span");
+        piece.className = "celebration-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.setProperty("--confetti-color", PIECES[index % PIECES.length].color);
+        piece.style.setProperty("--tilt", `${Math.floor(Math.random() * 120) - 60}deg`);
+        piece.style.setProperty("--drift", `${Math.floor(Math.random() * 220) - 110}px`);
+        piece.style.setProperty("--duration", `${1.8 + Math.random() * 1.2}s`);
+        celebrationElement.append(piece);
+      }
+      for (let index = 0; index < 5; index += 1) {
+        const firework = document.createElement("span");
+        firework.className = "celebration-firework";
+        firework.style.left = `${18 + index * 18 + Math.random() * 8}vw`;
+        firework.style.bottom = `${40 + Math.random() * 30}vh`;
+        firework.style.setProperty("--firework-color", PIECES[index % PIECES.length].color);
+        firework.style.animationDelay = `${index * 0.18}s`;
+        celebrationElement.append(firework);
+      }
+      window.setTimeout(clearCelebration, 3200);
+    }
+
+    function startLevel(levelIndex) {
+      currentLevelIndex = levelIndex;
+      selected = null;
+      busy = false;
+      moves = currentLevel().moves;
+      paintbrushes = currentLevel().paintbrushes;
+      paintbrushActive = false;
+      paintbrushColor = 0;
+      movesElement.textContent = moves;
+      gameOverElement.hidden = true;
+      clearCelebration();
+      createBoard();
+      resetGoals();
+      render();
+      messageElement.textContent = levelIndex === 0
+        ? "Scegli una caramella e poi una vicina."
+        : `✨ ${currentLevel().name} pronto!`;
+    }
+
+    function startGame() {
+      score = 0;
+      scoreElement.textContent = score;
+      startLevel(0);
+    }
+
+    function countGoalPiece(piece) {
+      if (!isNormal(piece)) return;
+      const goal = currentLevel().goals.find(item => item.color === piece.color);
+      if (!goal) return;
+      goalCounts[piece.color] = Math.min(goal.count, (goalCounts[piece.color] || 0) + 1);
+    }
+
+    function goalsComplete() {
+      return currentLevel().goals.every(goal => (goalCounts[goal.color] || 0) >= goal.count);
+    }
+
+    function neighborsAround(row, col) {
+      const cells = [];
+      for (let currentRow = row - 1; currentRow <= row + 1; currentRow += 1) {
+        for (let currentCol = col - 1; currentCol <= col + 1; currentCol += 1) {
+          if (currentRow < 0 || currentRow >= SIZE || currentCol < 0 || currentCol >= SIZE) continue;
+          cells.push({ row: currentRow, col: currentCol });
+        }
+      }
+      return cells;
+    }
+
+    function detonateBombs(seedCells) {
+      const queue = seedCells.filter(cell => isBomb(board[cell.row][cell.col]));
+      const seenBombs = new Set(queue.map(cell => keyOf(cell.row, cell.col)));
+      const removal = new Set();
+      while (queue.length) {
+        const cell = queue.shift();
+        neighborsAround(cell.row, cell.col).forEach(target => {
+          const targetKey = keyOf(target.row, target.col);
+          removal.add(targetKey);
+          if (isBomb(board[target.row][target.col]) && !seenBombs.has(targetKey)) {
+            seenBombs.add(targetKey);
+            queue.push(target);
+          }
+        });
+      }
+      return removal;
+    }
+
+    function expandBombEffects(matches) {
+      if (!matches.size) return matches;
+      const removal = new Set(matches);
+      const queue = [];
+      const seenBombs = new Set();
+      [...matches].forEach(key => {
+        const cell = parseKey(key);
+        neighborsAround(cell.row, cell.col).forEach(target => {
+          const targetKey = keyOf(target.row, target.col);
+          if (isBomb(board[target.row][target.col]) && !seenBombs.has(targetKey)) {
+            seenBombs.add(targetKey);
+            queue.push(target);
+          }
+        });
+      });
+      while (queue.length) {
+        const bomb = queue.shift();
+        neighborsAround(bomb.row, bomb.col).forEach(target => {
+          const targetKey = keyOf(target.row, target.col);
+          if (!removal.has(targetKey)) removal.add(targetKey);
+          if (isBomb(board[target.row][target.col]) && !seenBombs.has(targetKey)) {
+            seenBombs.add(targetKey);
+            queue.push(target);
+          }
+        });
+      }
+      return removal;
+    }
+
+    function applyRemoval(removal, cascade) {
+      let gained = 0;
+      removal.forEach(key => {
+        const { row, col } = parseKey(key);
+        const piece = board[row][col];
+        if (!piece) return;
+        if (isNormal(piece)) {
+          countGoalPiece(piece);
+          gained += 10 * cascade;
+        } else {
+          gained += 18 * cascade;
+        }
+        board[row][col] = null;
+      });
+      score += gained;
+      scoreElement.textContent = score;
+      renderGoals();
+      updateBest();
+    }
+
+    async function clearRemovalSequence(initialRemoval) {
+      let cascade = 1;
+      let removal = initialRemoval;
+      while (removal.size) {
+        render(removal);
+        await wait(260);
+        GameSounds.play("match");
+        applyRemoval(removal, cascade);
+        collapse();
+        render();
+        await wait(210);
+        removal = expandBombEffects(findMatches());
+        cascade += 1;
+      }
+      return cascade;
+    }
+
+    async function completeLevelIfNeeded(cascade, fallbackMessage) {
+      if (!goalsComplete()) {
+        messageElement.textContent = cascade > 2 ? "Cascata fantastica!" : fallbackMessage;
+        return false;
+      }
+
+      GameSounds.play("victory");
+      if (currentLevelIndex < LEVELS.length - 1) {
+        const nextLevel = currentLevelIndex + 1;
+        messageElement.textContent = `🏆 ${currentLevel().name} completato! Arriva ${LEVELS[nextLevel].name}.`;
+        busy = true;
+        await wait(850);
+        startLevel(nextLevel);
+        return true;
+      }
+
+      score += 2500;
+      scoreElement.textContent = score;
+      updateBest();
+      launchCelebration();
+      messageElement.textContent = "🎉 Tutti i livelli sono completi!";
+      showOverlay("Festa completata! 🎆", `Hai superato tutti e tre i livelli con ${score} punti.`, "Gioca di nuovo");
+      busy = true;
+      return true;
+    }
+
+    async function usePaintbrush(row, col) {
+      if (busy || currentLevel().theme !== "flags") return;
+      const piece = board[row][col];
+      if (!isNormal(piece)) {
+        messageElement.textContent = "Il pennello può colorare solo una bandiera.";
+        return;
+      }
+      if (paintbrushes <= 0) {
+        paintbrushActive = false;
+        updateToolbox();
+        return;
+      }
+      if (piece.color === paintbrushColor) {
+        messageElement.textContent = "Questa bandiera ha già il colore scelto.";
+        return;
+      }
+      piece.color = paintbrushColor;
+      paintbrushes -= 1;
+      paintbrushActive = false;
+      selected = null;
+      GameSounds.play("place");
+      updateToolbox();
+      render();
+      messageElement.textContent = `🎨 Bandiera cambiata in ${PIECES[paintbrushColor].name.toLowerCase()}.`;
+    }
+
+    async function choose(row, col) {
+      if (busy || moves <= 0 || !gameOverElement.hidden) return;
+      if (paintbrushActive) {
+        await usePaintbrush(row, col);
+        return;
+      }
+      if (!selected) {
+        selected = { row, col };
+        render();
+        messageElement.textContent = "Ora scegli una tessera vicina.";
+        return;
+      }
+      if (selected.row === row && selected.col === col) {
+        selected = null;
+        render();
+        return;
+      }
+      const distance = Math.abs(selected.row - row) + Math.abs(selected.col - col);
+      if (distance !== 1) {
+        selected = { row, col };
+        render();
+        messageElement.textContent = "Le due tessere devono essere vicine.";
+        return;
+      }
+
+      busy = true;
+      const first = selected;
+      const second = { row, col };
+      selected = null;
+      swap(first, second);
+      render();
+      await wait(180);
+
+      const activatedBomb = isBomb(board[first.row][first.col]) || isBomb(board[second.row][second.col]);
+      let removal;
+      let successMessage = "Abbinamento riuscito!";
+      if (activatedBomb) {
+        moves -= 1;
+        movesElement.textContent = moves;
+        removal = detonateBombs([first, second]);
+        GameSounds.play("place");
+        successMessage = "💣 Bomba attivata!";
+      } else {
+        const matches = findMatches();
+        if (!matches.size) {
+          swap(first, second);
+          render();
+          messageElement.textContent = "Questa mossa non forma un gruppo di tre.";
+          busy = false;
+          return;
+        }
+        moves -= 1;
+        movesElement.textContent = moves;
+        removal = expandBombEffects(matches);
+      }
+
+      const cascade = await clearRemovalSequence(removal);
+      const finished = await completeLevelIfNeeded(cascade, successMessage);
+      if (finished) return;
+      busy = false;
+      if (moves <= 0) endGame();
+    }
+
+    function swap(first, second) {
+      const temporary = board[first.row][first.col];
+      board[first.row][first.col] = board[second.row][second.col];
+      board[second.row][second.col] = temporary;
+    }
+
+    function findMatches() {
+      const matches = new Set();
+      for (let row = 0; row < SIZE; row += 1) {
+        let runColor = null;
+        let runStart = 0;
+        for (let col = 0; col <= SIZE; col += 1) {
+          const piece = col < SIZE ? board[row][col] : null;
+          const color = isNormal(piece) ? piece.color : null;
+          if (color !== runColor) {
+            if (runColor !== null && col - runStart >= 3) {
+              for (let index = runStart; index < col; index += 1) matches.add(keyOf(row, index));
+            }
+            runColor = color;
+            runStart = col;
+          }
+        }
+      }
+      for (let col = 0; col < SIZE; col += 1) {
+        let runColor = null;
+        let runStart = 0;
+        for (let row = 0; row <= SIZE; row += 1) {
+          const piece = row < SIZE ? board[row][col] : null;
+          const color = isNormal(piece) ? piece.color : null;
+          if (color !== runColor) {
+            if (runColor !== null && row - runStart >= 3) {
+              for (let index = runStart; index < row; index += 1) matches.add(keyOf(index, col));
+            }
+            runColor = color;
+            runStart = row;
+          }
+        }
+      }
+      return matches;
+    }
+
+    function collapse() {
+      for (let col = 0; col < SIZE; col += 1) {
+        const remaining = [];
+        for (let row = SIZE - 1; row >= 0; row -= 1) {
+          if (board[row][col] !== null) remaining.push(board[row][col]);
+        }
+        for (let row = SIZE - 1; row >= 0; row -= 1) {
+          board[row][col] = remaining[SIZE - 1 - row] ?? createPiece(true);
+        }
+      }
+    }
+
+    function endGame() {
+      busy = true;
+      paintbrushActive = false;
+      updateToolbox();
+      showOverlay("Partita terminata", `Hai esaurito le mosse al livello ${currentLevelIndex + 1} con ${score} punti.`, "Ricomincia");
+    }
+
+    paintbrushToggle.addEventListener("click", () => {
+      if (paintbrushes <= 0) return;
+      paintbrushActive = !paintbrushActive;
+      updateToolbox();
+      render();
+      messageElement.textContent = paintbrushActive
+        ? `🎨 Pennello attivo: scegli una bandiera ${PIECES[paintbrushColor].name.toLowerCase()}.`
+        : "Pennello disattivato.";
+    });
+    document.getElementById("newGame").addEventListener("click", startGame);
+    playAgainButton.addEventListener("click", startGame);
+    boardElement.addEventListener("contextmenu", event => event.preventDefault());
+
+    createPaletteButtons();
+    startGame();
+  </script>
+</body>
+</html>

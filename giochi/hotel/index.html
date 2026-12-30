@@ -1,0 +1,1361 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#176d78">
+  <title>Il Mio Piccolo Hotel</title>
+  <style>
+    :root { font-family: "Trebuchet MS", Arial, sans-serif; color: #173c43; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(145deg, #c9f1ed, #f8e9c5 58%, #9fd6d2);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button, select { font: inherit; }
+    .game { width: min(680px, 100%); margin: auto; padding: 12px 12px 28px; text-align: center; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; }
+    .back, .new-game, .sound-button, .game-select {
+      min-height: 40px;
+      border: 1px solid rgba(23,60,67,.2);
+      border-radius: 999px;
+      padding: 9px 12px;
+      color: #173c43;
+      background: rgba(255,255,255,.78);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .game-select { flex: 1 1 170px; max-width: 190px; }
+    h1 { margin: 14px 0 3px; font: clamp(2.1rem, 8vw, 3.8rem) Georgia, serif; color: #176d78; }
+    .subtitle { margin: 0 0 10px; }
+    .level-map { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 9px auto 11px; }
+    .level-button {
+      border: 1px solid rgba(23,60,67,.25);
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: #173c43;
+      background: rgba(255,255,255,.72);
+      cursor: pointer;
+    }
+    .level-button.active { color: white; background: #176d78; }
+    .stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .stat { min-width: 115px; padding: 8px 14px; border-radius: 13px; background: rgba(255,255,255,.74); box-shadow: 0 5px 14px rgba(23,60,67,.12); }
+    .stat small { display: block; font-size: .67rem; font-weight: bold; letter-spacing: .09em; }
+    .stat strong { font-size: 1.45rem; }
+    .canvas-wrap {
+      width: min(94vw, 520px);
+      margin: auto;
+      overflow: hidden;
+      border: 6px solid #176d78;
+      border-radius: 20px;
+      background: #f7e8c5;
+      box-shadow: 0 16px 38px rgba(23,60,67,.25);
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
+    .message { min-height: 25px; margin: 10px 0 0; color: #17606b; font-weight: bold; }
+    .help { margin: 7px auto 0; max-width: 520px; font-size: .85rem; line-height: 1.45; }
+    @media (max-width: 480px) {
+      .game { padding-top: 7px; }
+      .topbar { font-size: .69rem; }
+      .back, .new-game, .game-select { padding: 8px; }
+    }
+  </style>
+<script>try{if(localStorage.getItem('mappa_aperta5')!=='1')location.replace('../../index.html#5')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧳</text></svg>">
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="back" href="../../index.html#5">◀ Indietro</a>
+      <button id="soundButton" class="sound-button" type="button" aria-pressed="false">🔊 Suoni</button>
+      <button id="newGame" class="new-game" type="button">Nuova</button>
+    </div>
+    <h1>Il Mio Piccolo Hotel</h1>
+    <p class="subtitle">Gestisci la hall, raccogli gli incassi e apri nuove camere.</p>
+    <div class="level-map" aria-label="Livelli dell'hotel">
+      <button class="level-button active" data-level="1" type="button">1. Hall e camere</button>
+      <button class="level-button" data-level="2" type="button">2. Bagni</button>
+      <button class="level-button" data-level="3" type="button">3. Piscina</button>
+      <button class="level-button" data-level="4" type="button">4. Parcheggio e palestra</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>DENARO</small><strong>€ <span id="money">0</span></strong></div>
+      <div class="stat"><small id="progressLabel">CAMERE</small><strong id="roomCount">1</strong></div>
+      <div class="stat"><small>CLIENTI</small><strong id="guests">0</strong></div>
+      <div class="stat"><small>LIVELLO</small><strong id="levelNumber">1 / 4</strong></div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="hotelCanvas" width="520" height="680" aria-label="Hotel visto dall'alto"></canvas>
+    </div>
+    <p id="message" class="message" aria-live="polite">Tieni premuto e guida il direttore con il mouse o con il dito.</p>
+    <p class="help">Tieni premuto per camminare e rilascia per fermarti. Passa sopra le banconote e poi raggiungi il riquadro verde per ampliare l'hotel.</p>
+  </main>
+
+  <script src="game-leaderboard.js"></script>
+  <script>
+    const canvas = document.getElementById("hotelCanvas");
+    const context = canvas.getContext("2d");
+    const moneyElement = document.getElementById("money");
+    const roomCountElement = document.getElementById("roomCount");
+    const guestsElement = document.getElementById("guests");
+    const progressLabelElement = document.getElementById("progressLabel");
+    const levelNumberElement = document.getElementById("levelNumber");
+    const messageElement = document.getElementById("message");
+    const soundButton = document.getElementById("soundButton");
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const player = { x: 260, y: 570, targetX: 260, targetY: 570 };
+    const cleaner = { x: 450, y: 570, targetX: 450, targetY: 570, cleaningSince: 0 };
+    const car = { x: 260, y: 610, targetX: 260, targetY: 610 };
+    const carColors = ["#4d9bd3", "#e45b55", "#f0bd3f", "#7a5bb8"];
+    const ITEM_GROUPS = ["paper", "towel", "soap", "slippers", "drink", "ring", "ball", "weight"];
+    const GROUP_INFO = {
+      paper: { emoji: "🧻", label: "carta" },
+      towel: { emoji: "🧺", label: "asciugamano" },
+      soap: { emoji: "🧼", label: "sapone" },
+      slippers: { emoji: "🩴", label: "ciabatte" },
+      drink: { emoji: "🥤", label: "bibita" },
+      ring: { emoji: "🛟", label: "salvagente" },
+      ball: { emoji: "🔵", label: "pallina" },
+      weight: { emoji: "🏋️", label: "pesi" }
+    };
+    const ITEM_LIBRARY = {
+      paper: { emoji: "🧻", label: "CARTA IGIENICA", short: "Carta igienica", value: 10, group: "paper" },
+      towel: { emoji: "🧺", label: "ASCIUGAMANO", short: "Asciugamano", value: 20, group: "towel" },
+      soap: { emoji: "🧼", label: "SAPONE", short: "Sapone", value: 50, group: "soap" },
+      slippers: { emoji: "🩴", label: "CIABATTE", short: "Ciabatte", value: 10, group: "slippers" },
+      drink: { emoji: "🥤", label: "BIBITA", short: "Bibita", value: 10, group: "drink" },
+      ring: { emoji: "🛟", label: "SALVAGENTE", short: "Salvagente", value: 30, group: "ring" },
+      ballBlue: { emoji: "🔵", label: "PALLA BLU", short: "Palla blu", value: 20, group: "ball", fill: "#9ad7ff" },
+      ballYellow: { emoji: "🟡", label: "PALLA GIALLA", short: "Palla gialla", value: 20, group: "ball", fill: "#ffe97a" },
+      ballPurple: { emoji: "🟣", label: "PALLA VIOLA", short: "Palla viola", value: 20, group: "ball", fill: "#d0a8ff" },
+      ballGreen: { emoji: "🟢", label: "PALLA VERDE", short: "Palla verde", value: 20, group: "ball", fill: "#a6f09b" },
+      weight: { emoji: "🏋️", label: "PESI", short: "Pesi", value: 20, group: "weight" }
+    };
+    const roomTemplates = [
+      { x: 26, y: 55, width: 142, height: 125, cost: 0 },
+      { x: 189, y: 55, width: 142, height: 125, cost: 60 },
+      { x: 352, y: 55, width: 142, height: 125, cost: 130 },
+      { x: 26, y: 205, width: 142, height: 125, cost: 230 },
+      { x: 352, y: 205, width: 142, height: 125, cost: 360 }
+    ];
+    const bathroomTemplates = [
+      { x: 30, y: 78, width: 215, height: 155, label: "Bagno 1" },
+      { x: 275, y: 78, width: 215, height: 155, label: "Bagno 2" },
+      { x: 30, y: 275, width: 215, height: 155, label: "Bagno 3" },
+      { x: 275, y: 275, width: 215, height: 155, label: "Bagno 4" }
+    ];
+    const poolTemplates = [
+      { x: 22, y: 82, width: 125, height: 145, label: "Area 1" },
+      { x: 373, y: 82, width: 125, height: 145, label: "Area 2" },
+      { x: 22, y: 330, width: 125, height: 145, label: "Area 3" },
+      { x: 373, y: 330, width: 125, height: 145, label: "Area 4" }
+    ];
+    const gymTemplates = [
+      { x: 25, y: 70, width: 145, height: 125, label: "Panca", emoji: "🏋️", cost: 40 },
+      { x: 188, y: 70, width: 145, height: 125, label: "Cyclette", emoji: "🚴", cost: 80 },
+      { x: 351, y: 70, width: 145, height: 125, label: "Tapis roulant", emoji: "🏃", cost: 120 },
+      { x: 25, y: 235, width: 145, height: 125, label: "Ellittica", emoji: "🤸", cost: 160 },
+      { x: 188, y: 235, width: 145, height: 125, label: "Vogatore", emoji: "🚣", cost: 200 },
+      { x: 351, y: 235, width: 145, height: 125, label: "Pesi", emoji: "💪", cost: 240 }
+    ];
+    const bathroomPhases = [
+      {
+        caption: "Fase 1/3 · carta igienica da € 10",
+        playerScale: 1,
+        playerColor: "#414a65",
+        outfit: "#ffffff",
+        sources: [{ x: 72, y: 610, item: "paper" }],
+        targetCosts: [30, 60, 90, 120],
+        required: { paper: 1 },
+        completionReward: 25
+      },
+      {
+        caption: "Fase 2/3 · carta € 10 e asciugamano € 20",
+        playerScale: 1.12,
+        playerColor: "#c75252",
+        outfit: "#fff3f3",
+        sources: [{ x: 74, y: 610, item: "paper" }, { x: 198, y: 610, item: "towel" }],
+        targetCosts: [70, 100, 130, 160],
+        required: { paper: 1, towel: 1 },
+        completionReward: 35
+      },
+      {
+        caption: "Fase 3/3 · carta € 10, asciugamano € 20 e sapone € 50",
+        playerScale: 1.28,
+        playerColor: "#e67eb5",
+        outfit: "#fff6fb",
+        sources: [{ x: 72, y: 610, item: "paper" }, { x: 198, y: 610, item: "towel" }, { x: 324, y: 610, item: "soap" }],
+        targetCosts: [120, 160, 210, 260],
+        required: { paper: 1, towel: 1, soap: 1 },
+        completionReward: 50
+      }
+    ];
+    const poolPhases = [
+      {
+        mode: "areas",
+        caption: "Fase 1/3 · asciugamani, ciabatte e bibite",
+        sources: [{ x: 62, y: 610, item: "towel" }, { x: 177, y: 610, item: "slippers" }, { x: 292, y: 610, item: "drink" }],
+        targetCosts: [60, 120, 230, 360]
+      },
+      {
+        mode: "basket",
+        caption: "Fase 2/3 · recupera i salvagenti nel cesto",
+        sources: [
+          { x: 194, y: 150, item: "ring", floating: true },
+          { x: 326, y: 152, item: "ring", floating: true },
+          { x: 194, y: 314, item: "ring", floating: true },
+          { x: 326, y: 316, item: "ring", floating: true },
+          { x: 260, y: 404, item: "ring", floating: true }
+        ],
+        basket: { cost: 150, required: { ring: 5 }, label: "CESTO SALVAGENTI" }
+      },
+      {
+        mode: "basket",
+        caption: "Fase 3/3 · salvagenti e palline colorate nel cesto",
+        sources: [
+          { x: 194, y: 148, item: "ring", floating: true },
+          { x: 326, y: 148, item: "ring", floating: true },
+          { x: 194, y: 320, item: "ring", floating: true },
+          { x: 326, y: 320, item: "ring", floating: true },
+          { x: 260, y: 182, item: "ballBlue", floating: true },
+          { x: 232, y: 252, item: "ballPurple", floating: true },
+          { x: 292, y: 304, item: "ballYellow", floating: true },
+          { x: 256, y: 388, item: "ballGreen", floating: true }
+        ],
+        basket: { cost: 200, required: { ring: 4, ball: 4 }, label: "CESTO FINALE" }
+      }
+    ];
+    const gymSources = [{ x: 72, y: 610, item: "weight" }];
+    const leaderboard = FamilyGameLeaderboard.create("hotel-manager", { unit: "€" });
+    let rooms = [];
+    let serviceTargets = [];
+    let serviceSources = [];
+    let serviceBasket = null;
+    let money = 0;
+    let guests = 0;
+    let totalEarned = 0;
+    let lastIncome = 0;
+    let running = false;
+    let animationFrame = 0;
+    let pointerHeld = false;
+    let level = 1;
+    let carrying = null;
+    let levelComplete = false;
+    let level4Area = "parking";
+    let parkingStage = "ticket";
+    let parkedCars = [];
+    let activeCarIndex = 0;
+    let receiptVisible = false;
+    let restartTimer = 0;
+    let phaseTimer = 0;
+    let audioContext = null;
+    let muted = false;
+    let bathroomPhase = 1;
+    let poolPhase = 1;
+    let phaseTransitioning = false;
+
+    function ensureAudio() {
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") audioContext.resume();
+    }
+
+    function tone(frequency, duration = 0.1, delay = 0, type = "sine", volume = 0.055) {
+      if (muted) return;
+      ensureAudio();
+      const start = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.02);
+    }
+
+    function playSound(name) {
+      if (muted) return;
+      const patterns = {
+        pickup: [[440, .07, 0]],
+        delivery: [[520, .07, 0], [660, .09, .07]],
+        unlock: [[330, .08, 0], [495, .12, .08]],
+        clean: [[700, .06, 0], [880, .12, .06]],
+        receipt: [[620, .06, 0], [780, .06, .07], [980, .12, .14]],
+        lock: [[190, .07, 0, "square"], [130, .1, .07, "square"]],
+        victory: [[523, .12, 0], [659, .12, .12], [784, .16, .24], [1047, .25, .4]]
+      };
+      (patterns[name] || patterns.delivery).forEach(note => tone(...note));
+    }
+
+    function emptyDelivered() {
+      return Object.fromEntries(ITEM_GROUPS.map(group => [group, 0]));
+    }
+
+    function normalizeSource(source) {
+      const meta = ITEM_LIBRARY[source.item];
+      return {
+        ...source,
+        emoji: source.emoji || meta.emoji,
+        label: source.label || meta.label,
+        short: source.short || meta.short,
+        value: source.value || meta.value,
+        group: source.group || meta.group,
+        fill: source.fill || meta.fill || null
+      };
+    }
+
+    function cloneSources(sources) {
+      return sources.map(source => normalizeSource(source));
+    }
+
+    function currentBathroomConfig() {
+      return bathroomPhases[bathroomPhase - 1];
+    }
+
+    function currentPoolConfig() {
+      return poolPhases[poolPhase - 1];
+    }
+
+    function currentPlayerAppearance() {
+      if (level === 2) {
+        const config = currentBathroomConfig();
+        return { scale: config.playerScale, body: config.playerColor, outfit: config.outfit };
+      }
+      return { scale: 1, body: "#414a65", outfit: "#ffffff" };
+    }
+
+    function sourceForItem(item) {
+      return serviceSources.find(source => source.item === item) || normalizeSource({ item });
+    }
+
+    function requirementsMet(target, required) {
+      return Object.entries(required).every(([group, count]) => (target.delivered[group] || 0) >= count);
+    }
+
+    function missingRequiredItems(target, required) {
+      return Object.entries(required)
+        .filter(([group, count]) => (target.delivered[group] || 0) < count)
+        .map(([group]) => `${GROUP_INFO[group].emoji} ${GROUP_INFO[group].label}`);
+    }
+
+    function formatRequiredCounts(required, delivered) {
+      return Object.entries(required)
+        .map(([group, count]) => `${GROUP_INFO[group].emoji}${Math.min(delivered[group] || 0, count)}/${count}`)
+        .join("  ");
+    }
+
+    function sumRequired(required) {
+      return Object.values(required).reduce((sum, value) => sum + value, 0);
+    }
+
+    function totalDelivered(target) {
+      return Object.keys(target.required).reduce((sum, group) => sum + (target.delivered[group] || 0), 0);
+    }
+
+    function insideRect(x, y, rectangle) {
+      return x >= rectangle.x && x <= rectangle.x + rectangle.width &&
+        y >= rectangle.y && y <= rectangle.y + rectangle.height;
+    }
+
+    function nearExit() {
+      return Math.hypot(player.x - 260, player.y - 641) < 38;
+    }
+
+    function clearTimers() {
+      clearTimeout(restartTimer);
+      clearTimeout(phaseTimer);
+      restartTimer = 0;
+      phaseTimer = 0;
+    }
+
+    function startGame() {
+      clearTimers();
+      cancelAnimationFrame(animationFrame);
+      rooms = roomTemplates.map((room, index) => ({
+        ...room,
+        unlocked: index === 0,
+        occupied: index === 0,
+        cash: 0,
+        nextPayment: performance.now() + 2600 + index * 650
+      }));
+      money = 20;
+      guests = 1;
+      totalEarned = 0;
+      lastIncome = performance.now();
+      level = 1;
+      bathroomPhase = 1;
+      poolPhase = 1;
+      running = true;
+      setupChapter(false);
+      messageElement.textContent = "La hall è aperta: raccogli gli incassi della prima camera.";
+      gameLoop(performance.now());
+    }
+
+    function setupBathroomTargets() {
+      const config = currentBathroomConfig();
+      serviceTargets = bathroomTemplates.map((target, index) => ({
+        ...target,
+        cost: config.targetCosts[index],
+        progress: 0,
+        delivered: emptyDelivered(),
+        required: { ...config.required },
+        ready: false,
+        done: false
+      }));
+      serviceSources = cloneSources(config.sources);
+      serviceBasket = null;
+      messageElement.textContent = config.caption;
+    }
+
+    function setupPoolTargets() {
+      const config = currentPoolConfig();
+      serviceSources = cloneSources(config.sources);
+      if (config.mode === "areas") {
+        serviceTargets = poolTemplates.map((target, index) => ({
+          ...target,
+          cost: config.targetCosts[index],
+          progress: 0,
+          delivered: emptyDelivered(),
+          done: false
+        }));
+        serviceBasket = null;
+      } else {
+        serviceTargets = [];
+        serviceBasket = {
+          x: 362,
+          y: 546,
+          width: 138,
+          height: 105,
+          cost: config.basket.cost,
+          required: { ...config.basket.required },
+          delivered: emptyDelivered(),
+          progress: 0,
+          label: config.basket.label,
+          done: false
+        };
+      }
+      messageElement.textContent = config.caption;
+    }
+
+    function setupGymTargets() {
+      serviceTargets = gymTemplates.map(target => ({
+        ...target,
+        progress: 0,
+        unlocked: false,
+        loaded: false,
+        done: false
+      }));
+      serviceSources = cloneSources(gymSources);
+      serviceBasket = null;
+    }
+
+    function setupChapter(resetPhase = false) {
+      clearTimers();
+      carrying = null;
+      levelComplete = false;
+      phaseTransitioning = false;
+      serviceTargets = [];
+      serviceSources = [];
+      serviceBasket = null;
+      Object.assign(cleaner, { x: 450, y: 570, targetX: 450, targetY: 570, cleaningSince: 0 });
+      Object.assign(player, { x: 260, y: 570, targetX: 260, targetY: 570 });
+
+      if (level === 2) {
+        if (resetPhase) bathroomPhase = 1;
+        setupBathroomTargets();
+      } else if (level === 3) {
+        if (resetPhase) poolPhase = 1;
+        setupPoolTargets();
+      } else if (level === 4) {
+        money = Math.max(money, 20);
+        level4Area = "parking";
+        parkingStage = "ticket";
+        parkedCars = [];
+        activeCarIndex = 0;
+        receiptVisible = false;
+        resetActiveCar();
+        setupGymTargets();
+        messageElement.textContent = "Guida la prima auto alla grande cassa e paga il biglietto da € 10.";
+      } else {
+        messageElement.textContent = "Ritorno nella hall: continua a raccogliere gli incassi e amplia l'hotel.";
+      }
+
+      lastIncome = performance.now();
+      document.querySelectorAll(".level-button").forEach(button => {
+        button.classList.toggle("active", Number(button.dataset.level) === level);
+      });
+      updateStats();
+    }
+
+    function switchLevel(nextLevel) {
+      level = nextLevel;
+      setupChapter(nextLevel === 2 || nextLevel === 3);
+    }
+
+    function resetActiveCar() {
+      Object.assign(car, { x: 260, y: 610, targetX: 260, targetY: 610 });
+    }
+
+    function roundRect(x, y, width, height, radius, fill, stroke = null, lineWidth = 3) {
+      context.beginPath();
+      context.roundRect(x, y, width, height, radius);
+      context.fillStyle = fill;
+      context.fill();
+      if (stroke) {
+        context.strokeStyle = stroke;
+        context.lineWidth = lineWidth;
+        context.stroke();
+      }
+    }
+
+    function drawHotel() {
+      context.clearRect(0, 0, WIDTH, HEIGHT);
+      if (level === 1) drawHallLevel();
+      else if (level === 2) drawBathrooms();
+      else if (level === 3) drawPool();
+      else if (level4Area === "parking") drawParking();
+      else drawGym();
+    }
+
+    function drawHallLevel() {
+      context.fillStyle = "#d9c09a";
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.fillStyle = "#e9d5b5";
+      context.fillRect(15, 25, WIDTH - 30, 360);
+      context.fillStyle = "#91c8c0";
+      context.fillRect(15, 390, WIDTH - 30, 275);
+      rooms.forEach(drawRoom);
+      roundRect(125, 430, 270, 180, 18, "#f9e8c2", "#8c6b53");
+      context.fillStyle = "#b45858";
+      context.fillRect(165, 520, 190, 60);
+      context.fillStyle = "#8c6549";
+      context.fillRect(185, 460, 150, 38);
+      context.fillStyle = "#f7d95d";
+      context.fillRect(195, 449, 130, 13);
+      context.fillStyle = "#173c43";
+      context.font = "bold 21px Georgia";
+      context.textAlign = "center";
+      context.fillText("HALL", 260, 420);
+      context.font = "bold 13px Trebuchet MS";
+      context.fillText("RECEPTION", 260, 484);
+      context.font = "24px Segoe UI Emoji";
+      context.fillText("🛎️", 260, 517);
+      drawExpansion();
+      drawPlayer();
+    }
+
+    function drawRoom(room, index) {
+      if (!room.unlocked) {
+        roundRect(room.x, room.y, room.width, room.height, 12, "#b8a58e", "#8b7966");
+        context.fillStyle = "rgba(255,255,255,.55)";
+        context.font = "bold 16px Trebuchet MS";
+        context.textAlign = "center";
+        context.fillText("CAMERA CHIUSA", room.x + room.width / 2, room.y + 48);
+        context.fillText(`€ ${room.cost}`, room.x + room.width / 2, room.y + 76);
+        return;
+      }
+      roundRect(room.x, room.y, room.width, room.height, 12, "#fff2d9", "#8c6b53");
+      context.fillStyle = "#c97974";
+      context.fillRect(room.x + 20, room.y + 30, 84, 52);
+      context.fillStyle = "#fff9e9";
+      context.fillRect(room.x + 28, room.y + 34, 34, 18);
+      context.fillStyle = "#8c6549";
+      context.fillRect(room.x + 18, room.y + 82, 90, 8);
+      context.fillStyle = "#176d78";
+      context.font = "bold 13px Trebuchet MS";
+      context.textAlign = "left";
+      context.fillText(`Camera ${index + 1}`, room.x + 12, room.y + 18);
+      if (room.occupied) {
+        context.font = "25px Segoe UI Emoji";
+        context.fillText("😴", room.x + 106, room.y + 67);
+      }
+      if (room.cash > 0) {
+        const pileX = room.x + room.width / 2;
+        const pileY = room.y + room.height - 12;
+        roundRect(pileX - 22, pileY - 13, 44, 24, 6, "#74c85e", "#3e8534");
+        context.fillStyle = "white";
+        context.font = "bold 12px Trebuchet MS";
+        context.textAlign = "center";
+        context.fillText(`€${room.cash}`, pileX, pileY + 4);
+      }
+    }
+
+    function nextLockedRoom() {
+      return rooms.find(room => !room.unlocked);
+    }
+
+    function drawExpansion() {
+      const next = nextLockedRoom();
+      if (!next) return drawLevelExit("VAI AI BAGNI");
+      roundRect(190, 620, 140, 42, 12, money >= next.cost ? "#61bd68" : "#8b9a8c", "#ffffff");
+      context.fillStyle = "white";
+      context.font = "bold 13px Trebuchet MS";
+      context.textAlign = "center";
+      context.fillText(`AMPLIA € ${next.cost}`, 260, 646);
+    }
+
+    function drawLevelExit(label) {
+      roundRect(175, 620, 170, 42, 12, "#61bd68", "#ffffff");
+      context.fillStyle = "white";
+      context.font = "bold 12px Trebuchet MS";
+      context.textAlign = "center";
+      context.fillText(label, 260, 646);
+    }
+
+    function drawTitle(title, background, subtitle = "") {
+      context.fillStyle = background;
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.fillStyle = "#173c43";
+      context.font = "bold 24px Georgia";
+      context.textAlign = "center";
+      context.fillText(title, WIDTH / 2, subtitle ? 30 : 37);
+      if (subtitle) {
+        context.font = "bold 12px Trebuchet MS";
+        context.fillText(subtitle, WIDTH / 2, 54);
+      }
+    }
+
+    function drawBathrooms() {
+      const config = currentBathroomConfig();
+      drawTitle("BAGNI DELL'HOTEL", "#d7eef0", config.caption);
+      serviceTargets.forEach(target => {
+        const fill = target.done ? "#8ed28e" : target.ready ? "#ffe69b" : target.progress ? "#fff2c8" : "#d8e8ea";
+        roundRect(target.x, target.y, target.width, target.height, 14, fill, "#176d78");
+        context.textAlign = "center";
+        context.font = "30px Segoe UI Emoji";
+        context.fillText(target.done ? "✨🚽" : target.ready ? "🪠🚽" : "🚽", target.x + target.width / 2, target.y + 52);
+        context.fillStyle = "#173c43";
+        context.font = "bold 14px Trebuchet MS";
+        context.fillText(target.label, target.x + target.width / 2, target.y + 82);
+        context.font = "bold 12px Trebuchet MS";
+        context.fillText(`€ ${target.progress} / ${target.cost}`, target.x + target.width / 2, target.y + 104);
+        context.font = "11px Trebuchet MS";
+        context.fillText(formatRequiredCounts(target.required, target.delivered), target.x + target.width / 2, target.y + 124);
+        context.font = "bold 10px Trebuchet MS";
+        const missing = missingRequiredItems(target, target.required);
+        const status = target.done
+          ? "COMPLETO"
+          : target.ready
+            ? "ADDETTA IN ARRIVO"
+            : target.progress >= target.cost && missing.length
+              ? `MANCA ${missing.join(", ").toUpperCase()}`
+              : "CONSEGNA GLI OGGETTI";
+        context.fillText(status, target.x + target.width / 2, target.y + 145);
+      });
+      drawSources();
+      drawCleaner();
+      if (levelComplete) drawLevelExit("VAI ALLA PISCINA");
+      drawPlayer();
+    }
+
+    function drawPool() {
+      const config = currentPoolConfig();
+      drawTitle("PISCINA E SOLARIUM", "#c8ead7", config.caption);
+      roundRect(151, 75, 218, 420, 40, "#65c7df", "#ffffff");
+      if (config.mode === "areas") {
+        serviceTargets.forEach(target => {
+          roundRect(target.x, target.y, target.width, target.height, 14, target.done ? "#ffe567" : target.progress ? "#fff2a8" : "rgba(255,255,255,.88)", target.done ? "#e69d21" : "#176d78", target.done ? 6 : 3);
+          context.textAlign = "center";
+          context.font = "28px Segoe UI Emoji";
+          context.fillText(target.done ? "💡✨" : "🏖️", target.x + target.width / 2, target.y + 37);
+          context.fillStyle = "#173c43";
+          context.font = "bold 13px Trebuchet MS";
+          context.fillText(`${target.label} · € ${target.cost}`, target.x + target.width / 2, target.y + 62);
+          context.font = "17px Segoe UI Emoji";
+          context.fillText(`🧺${target.delivered.towel} 🩴${target.delivered.slippers} 🥤${target.delivered.drink}`, target.x + target.width / 2, target.y + 91);
+          context.font = "bold 10px Trebuchet MS";
+          context.fillText(target.done ? "AREA PRONTA" : `OGGETTI € ${target.progress} / ${target.cost}`, target.x + target.width / 2, target.y + 119);
+        });
+        if (!levelComplete) drawSources();
+        drawDiscardZone();
+      } else {
+        drawPoolRecoveryCard();
+        drawBasketZone();
+        drawSources();
+      }
+      if (levelComplete) drawLevelExit("VAI AL PARCHEGGIO");
+      drawPlayer();
+    }
+
+    function drawPoolRecoveryCard() {
+      if (!serviceBasket) return;
+      roundRect(20, 84, 120, 130, 14, "rgba(255,255,255,.9)", "#176d78");
+      context.fillStyle = "#173c43";
+      context.textAlign = "center";
+      context.font = "bold 14px Trebuchet MS";
+      context.fillText("RECUPERO", 80, 108);
+      context.font = "bold 12px Trebuchet MS";
+      context.fillText(`€ ${serviceBasket.progress} / ${serviceBasket.cost}`, 80, 132);
+      context.font = "16px Segoe UI Emoji";
+      const firstLine = `🛟 ${serviceBasket.delivered.ring}/${serviceBasket.required.ring || 0}`;
+      context.fillText(firstLine, 80, 160);
+      if (serviceBasket.required.ball) {
+        context.fillText(`🔵 ${serviceBasket.delivered.ball}/${serviceBasket.required.ball}`, 80, 187);
+      } else {
+        context.font = "bold 10px Trebuchet MS";
+        context.fillText("PORTA TUTTO NEL CESTO", 80, 185);
+      }
+    }
+
+    function drawBasketZone() {
+      if (!serviceBasket) return;
+      roundRect(serviceBasket.x, serviceBasket.y, serviceBasket.width, serviceBasket.height, 16, carrying ? "#d8a54a" : "#a86e27", "#ffffff", 4);
+      context.fillStyle = "#fffaf0";
+      context.textAlign = "center";
+      context.font = "bold 12px Trebuchet MS";
+      context.fillText(serviceBasket.label, serviceBasket.x + serviceBasket.width / 2, serviceBasket.y + 22);
+      context.font = "34px Segoe UI Emoji";
+      context.fillText("🧺", serviceBasket.x + serviceBasket.width / 2, serviceBasket.y + 58);
+      context.font = "bold 10px Trebuchet MS";
+      context.fillText(`€ ${serviceBasket.progress} / ${serviceBasket.cost}`, serviceBasket.x + serviceBasket.width / 2, serviceBasket.y + 80);
+      const counts = serviceBasket.required.ball
+        ? `🛟${serviceBasket.delivered.ring}/${serviceBasket.required.ring}  🔵${serviceBasket.delivered.ball}/${serviceBasket.required.ball}`
+        : `🛟${serviceBasket.delivered.ring}/${serviceBasket.required.ring}`;
+      context.fillText(counts, serviceBasket.x + serviceBasket.width / 2, serviceBasket.y + 97);
+    }
+
+    function drawGym() {
+      drawTitle("PALESTRA DELL'HOTEL", "#d8d8dc", "Ogni carico di pesi vale € 20");
+      context.fillStyle = "#f0e3cf";
+      context.fillRect(15, 48, WIDTH - 30, 350);
+      serviceTargets.forEach(target => {
+        const fill = target.done ? "#8ed28e" : target.loaded ? "#ffe69b" : target.progress ? "#fff2c8" : "#a9a9ae";
+        roundRect(target.x, target.y, target.width, target.height, 12, fill, "#5a6670");
+        context.textAlign = "center";
+        context.font = "28px Segoe UI Emoji";
+        context.fillText(target.done ? "✨" : target.loaded ? "🧼" : target.progress ? target.emoji : "🔒", target.x + target.width / 2, target.y + 42);
+        context.fillStyle = "#173c43";
+        context.font = "bold 12px Trebuchet MS";
+        context.fillText(target.label, target.x + target.width / 2, target.y + 70);
+        context.font = "bold 10px Trebuchet MS";
+        const status = target.done ? "PULITO" : target.loaded ? "ADDETTA IN ARRIVO" : `PESI € ${target.progress} / ${target.cost}`;
+        context.fillText(status, target.x + target.width / 2, target.y + 96);
+      });
+      drawSources();
+      drawDiscardZone();
+      drawCleaner();
+      drawPlayer();
+    }
+
+    function drawSources() {
+      serviceSources.forEach(source => {
+        if (source.floating) {
+          context.beginPath();
+          context.arc(source.x, source.y, 24, 0, Math.PI * 2);
+          context.fillStyle = source.group === "ring" ? "rgba(255,255,255,.92)" : source.fill || "rgba(255,255,255,.86)";
+          context.fill();
+          context.strokeStyle = "rgba(23,60,67,.28)";
+          context.lineWidth = 2;
+          context.stroke();
+          context.font = "24px Segoe UI Emoji";
+          context.textAlign = "center";
+          context.fillText(source.emoji, source.x, source.y + 8);
+          context.fillStyle = "#173c43";
+          context.font = "bold 9px Trebuchet MS";
+          context.fillText(`€ ${source.value}`, source.x, source.y + 34);
+          return;
+        }
+        roundRect(source.x - 51, source.y - 39, 102, 66, 12, "#fff4c7", "#8c6b53");
+        context.font = "26px Segoe UI Emoji";
+        context.textAlign = "center";
+        context.fillText(source.emoji, source.x, source.y - 12);
+        context.fillStyle = "#173c43";
+        context.font = "bold 8px Trebuchet MS";
+        context.fillText(source.label, source.x, source.y + 8);
+        context.font = "bold 10px Trebuchet MS";
+        context.fillText(`VALE € ${source.value}`, source.x, source.y + 21);
+      });
+    }
+
+    function drawDiscardZone() {
+      roundRect(372, 563, 132, 90, 12, carrying ? "#d95858" : "#8f7777", "#ffffff", 4);
+      context.fillStyle = "white";
+      context.textAlign = "center";
+      context.font = "bold 12px Trebuchet MS";
+      context.fillText("ELIMINA", 438, 593);
+      context.fillText("OGGETTO", 438, 609);
+      context.font = "24px Segoe UI Emoji";
+      context.fillText("🗑️", 438, 640);
+    }
+
+    function drawParking() {
+      drawTitle("PARCHEGGIO DELL'HOTEL", "#555b62");
+      const centers = [80, 200, 320, 440];
+      centers.forEach((center, index) => {
+        context.strokeStyle = index === activeCarIndex && parkingStage === "find" ? "#ffe05c" : "#ffffff";
+        context.lineWidth = index === activeCarIndex && parkingStage === "find" ? 8 : 4;
+        context.strokeRect(center - 46, 92, 92, 190);
+        context.fillStyle = "#ffffff";
+        context.font = "bold 13px Trebuchet MS";
+        context.textAlign = "center";
+        context.fillText(`${index + 1}`, center, 115);
+      });
+      parkedCars.forEach((parked, index) => drawCarAt(centers[index], 190, parked.color, true));
+      roundRect(24, 395, 145, 180, 14, "#f4cf43", "#ffffff", 5);
+      context.fillStyle = "#173c43";
+      context.textAlign = "center";
+      context.font = "bold 16px Trebuchet MS";
+      context.fillText("CASSA BIGLIETTO", 96, 426);
+      context.font = "43px Segoe UI Emoji";
+      context.fillText("🎫", 96, 478);
+      context.font = "bold 13px Trebuchet MS";
+      context.fillText("PAGA € 10", 96, 510);
+      if (receiptVisible) {
+        roundRect(47, 524, 98, 38, 5, "#ffffff", "#31945b");
+        context.fillStyle = "#25814d";
+        context.font = "bold 18px Trebuchet MS";
+        context.fillText("PAGATO", 96, 549);
+      }
+      const doorOpen = parkingStage === "complete";
+      roundRect(382, 305, 124, 82, 10, doorOpen ? "#61bd68" : "#7b8587", "#ffffff");
+      context.fillStyle = "white";
+      context.font = "bold 12px Trebuchet MS";
+      context.fillText(doorOpen ? "ENTRA IN PALESTRA" : `${parkedCars.length} / 4 AUTO`, 444, 330);
+      context.font = "28px Segoe UI Emoji";
+      context.fillText(doorOpen ? "🚪" : "🔒", 444, 368);
+      if (parkingStage === "parked") {
+        context.fillStyle = "#fff4a8";
+        context.font = "bold 15px Trebuchet MS";
+        context.fillText("TOCCA L'AUTO PER CHIUDERLA", WIDTH / 2, 303);
+      }
+      if (parkingStage !== "complete") drawCarAt(car.x, car.y, carColors[activeCarIndex], false);
+      else drawPlayer();
+    }
+
+    function drawCarAt(x, y, color, locked) {
+      context.save();
+      context.translate(x, y);
+      roundRect(-28, -45, 56, 90, 14, color, "#ffffff");
+      context.fillStyle = "#bde6f5";
+      context.fillRect(-20, -25, 40, 24);
+      context.fillStyle = "#222";
+      context.fillRect(-34, -28, 8, 22);
+      context.fillRect(26, -28, 8, 22);
+      context.fillRect(-34, 12, 8, 22);
+      context.fillRect(26, 12, 8, 22);
+      if (locked) {
+        context.font = "22px Segoe UI Emoji";
+        context.textAlign = "center";
+        context.fillText("🔒", 0, 8);
+      }
+      context.restore();
+    }
+
+    function drawCleaner() {
+      context.fillStyle = "rgba(0,0,0,.16)";
+      context.beginPath();
+      context.ellipse(cleaner.x, cleaner.y + 17, 16, 6, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#55a783";
+      context.beginPath();
+      context.arc(cleaner.x, cleaner.y + 2, 15, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#efbd91";
+      context.beginPath();
+      context.arc(cleaner.x, cleaner.y - 14, 11, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#7b3f2c";
+      context.fillRect(cleaner.x - 9, cleaner.y - 23, 18, 5);
+      context.font = "20px Segoe UI Emoji";
+      context.textAlign = "center";
+      context.fillText(level === 2 ? "🪠" : "🧽", cleaner.x + 18, cleaner.y);
+      context.fillStyle = "#173c43";
+      context.font = "bold 10px Trebuchet MS";
+      context.fillText("ADDETTA", cleaner.x, cleaner.y + 36);
+    }
+
+    function drawPlayer() {
+      const look = currentPlayerAppearance();
+      const scale = look.scale;
+      const bodyRadius = 16 * scale;
+      const headRadius = 12 * scale;
+      context.fillStyle = "rgba(0,0,0,.18)";
+      context.beginPath();
+      context.ellipse(player.x, player.y + 18 * scale, 17 * scale, 7 * scale, 0, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = look.body;
+      context.beginPath();
+      context.arc(player.x, player.y + 4 * scale, bodyRadius, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#efbd91";
+      context.beginPath();
+      context.arc(player.x, player.y - 13 * scale, headRadius, 0, Math.PI * 2);
+      context.fill();
+      context.fillStyle = "#4b3128";
+      context.fillRect(player.x - 9 * scale, player.y - 22 * scale, 18 * scale, 5 * scale);
+      context.fillStyle = look.outfit;
+      context.fillRect(player.x - 3 * scale, player.y - 1 * scale, 6 * scale, 24 * scale);
+      if (carrying) {
+        const source = sourceForItem(carrying);
+        context.font = `${Math.round(25 * scale)}px Segoe UI Emoji`;
+        context.textAlign = "center";
+        context.fillText(source.emoji, player.x, player.y - 34 * scale);
+      }
+    }
+
+    function updateHotel(now) {
+      if (level !== 1) {
+        if (level === 2) updateBathrooms(now);
+        else if (level === 3) updatePool(now);
+        else if (level4Area === "parking") updateParking();
+        else updateGym(now);
+        return;
+      }
+      rooms.forEach(room => {
+        if (!room.unlocked) return;
+        if (now >= room.nextPayment && room.cash < 50) {
+          room.occupied = true;
+          room.cash += 10;
+          room.nextPayment = now + 3400;
+        }
+        if (room.cash > 0) {
+          const cashX = room.x + room.width / 2;
+          const cashY = room.y + room.height - 12;
+          if (Math.hypot(player.x - cashX, player.y - cashY) < 34) {
+            addEarnings(room.cash);
+            room.cash = 0;
+            room.occupied = false;
+            room.nextPayment = now + 2200;
+            messageElement.textContent = "Incasso raccolto! Torna nella hall o amplia l'hotel.";
+          }
+        }
+      });
+      const next = nextLockedRoom();
+      if (next && Math.hypot(player.x - 260, player.y - 641) < 38) {
+        if (money >= next.cost) {
+          money -= next.cost;
+          next.unlocked = true;
+          next.occupied = true;
+          next.nextPayment = now + 2300;
+          guests += 1;
+          playSound("unlock");
+          messageElement.textContent = "Nuova camera aperta! L'hotel sta crescendo.";
+          player.targetY = 590;
+          updateStats();
+        } else {
+          messageElement.textContent = `Servono ancora € ${next.cost - money} per la prossima camera.`;
+        }
+      }
+      if (!next && Math.hypot(player.x - 260, player.y - 641) < 38) switchLevel(2);
+    }
+
+    function addEarnings(amount) {
+      money += amount;
+      totalEarned += amount;
+      leaderboard.record(totalEarned);
+      updateStats();
+    }
+
+    function recordServiceValue(amount) {
+      totalEarned += amount;
+      leaderboard.record(totalEarned);
+    }
+
+    function pickupFromSource() {
+      if (carrying || phaseTransitioning) return;
+      const source = serviceSources.find(item => Math.hypot(player.x - item.x, player.y - item.y) < (item.floating ? 34 : 42));
+      if (!source) return;
+      carrying = source.item;
+      playSound("pickup");
+      messageElement.textContent = `Hai preso: ${source.short.toLowerCase()} (vale € ${source.value}).`;
+    }
+
+    function discardCarriedItem() {
+      if (!carrying || player.x < 372 || player.x > 504 || player.y < 563 || player.y > 653) return false;
+      carrying = null;
+      playSound("lock");
+      messageElement.textContent = "Oggetto eliminato. Puoi prenderne un altro.";
+      return true;
+    }
+
+    function moveCleanerTo(target, now, onComplete) {
+      cleaner.targetX = target.x + target.width / 2;
+      cleaner.targetY = target.y + target.height / 2;
+      const dx = cleaner.targetX - cleaner.x;
+      const dy = cleaner.targetY - cleaner.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 5) {
+        cleaner.x += dx / distance * Math.min(2.4, distance);
+        cleaner.y += dy / distance * Math.min(2.4, distance);
+        cleaner.cleaningSince = 0;
+        return;
+      }
+      if (!cleaner.cleaningSince) cleaner.cleaningSince = now;
+      if (now - cleaner.cleaningSince >= 1200) {
+        cleaner.cleaningSince = 0;
+        onComplete();
+      }
+    }
+
+    function advanceBathroomPhase() {
+      if (bathroomPhase < 3) {
+        phaseTransitioning = true;
+        carrying = null;
+        playSound("victory");
+        messageElement.textContent = `Bagni fase ${bathroomPhase} completata! Si apre la fase ${bathroomPhase + 1}.`;
+        phaseTimer = setTimeout(() => {
+          bathroomPhase += 1;
+          setupChapter(false);
+        }, 1200);
+      } else {
+        levelComplete = true;
+        playSound("victory");
+        messageElement.textContent = "Tutti i bagni sono completi! Vai alla piscina.";
+      }
+      updateStats();
+    }
+
+    function updateBathrooms(now) {
+      const config = currentBathroomConfig();
+      if (levelComplete) {
+        if (nearExit()) switchLevel(3);
+        return;
+      }
+      if (!phaseTransitioning) {
+        if (!carrying) pickupFromSource();
+        else {
+          const target = serviceTargets.find(item => !item.ready && !item.done && insideRect(player.x, player.y, item));
+          if (target) {
+            const source = sourceForItem(carrying);
+            target.delivered[source.group] += 1;
+            target.progress = Math.min(target.cost, target.progress + source.value);
+            carrying = null;
+            playSound("delivery");
+            recordServiceValue(source.value);
+            const missing = missingRequiredItems(target, target.required);
+            if (target.progress >= target.cost && missing.length === 0) {
+              target.ready = true;
+              playSound("unlock");
+              messageElement.textContent = `${target.label}: obiettivo raggiunto, arriva l'addetta.`;
+            } else if (target.progress >= target.cost && missing.length) {
+              messageElement.textContent = `${target.label}: valore raggiunto, ma manca ${missing.join(", ")}.`;
+            } else {
+              messageElement.textContent = `${target.label}: ${source.short.toLowerCase()} da € ${source.value}, totale € ${target.progress} su € ${target.cost}.`;
+            }
+            updateStats();
+          }
+        }
+      }
+
+      const targetToClean = serviceTargets.find(target => target.ready && !target.done);
+      if (targetToClean) {
+        moveCleanerTo(targetToClean, now, () => {
+          targetToClean.done = true;
+          targetToClean.ready = false;
+          playSound("clean");
+          addEarnings(config.completionReward);
+          if (serviceTargets.every(target => target.done)) {
+            advanceBathroomPhase();
+          } else {
+            messageElement.textContent = `${targetToClean.label} completato: premio € ${config.completionReward}!`;
+          }
+          updateStats();
+        });
+      }
+    }
+
+    function advancePoolPhase() {
+      if (poolPhase < 3) {
+        phaseTransitioning = true;
+        carrying = null;
+        playSound("victory");
+        const nextCaption = poolPhase === 1 ? "Arrivano i salvagenti da recuperare." : "Ora recupera anche le palline colorate.";
+        messageElement.textContent = `Piscina fase ${poolPhase} completata! ${nextCaption}`;
+        phaseTimer = setTimeout(() => {
+          poolPhase += 1;
+          setupChapter(false);
+        }, 1200);
+      } else {
+        levelComplete = true;
+        playSound("victory");
+        messageElement.textContent = "Piscina completa! Ora puoi andare al parcheggio.";
+      }
+      updateStats();
+    }
+
+    function updatePool() {
+      const config = currentPoolConfig();
+      if (levelComplete) {
+        if (nearExit()) switchLevel(4);
+        return;
+      }
+      if (config.mode === "areas") {
+        if (phaseTransitioning) return;
+        if (discardCarriedItem()) return;
+        if (!carrying) pickupFromSource();
+        else {
+          const target = serviceTargets.find(item => !item.done && insideRect(player.x, player.y, item));
+          if (target) {
+            const source = sourceForItem(carrying);
+            target.delivered[source.group] += 1;
+            target.progress = Math.min(target.cost, target.progress + source.value);
+            carrying = null;
+            playSound("delivery");
+            recordServiceValue(source.value);
+            if (target.progress >= target.cost) {
+              target.done = true;
+              playSound("unlock");
+              messageElement.textContent = `${target.label}: raggiunti € ${target.cost}, area pronta!`;
+            } else {
+              messageElement.textContent = `${target.label}: ${source.short.toLowerCase()} da € ${source.value}, totale € ${target.progress} su € ${target.cost}.`;
+            }
+            updateStats();
+          }
+        }
+        if (serviceTargets.every(target => target.done)) advancePoolPhase();
+        return;
+      }
+
+      if (phaseTransitioning || !serviceBasket) return;
+      if (!carrying) pickupFromSource();
+      else if (insideRect(player.x, player.y, serviceBasket)) {
+        const source = sourceForItem(carrying);
+        serviceBasket.delivered[source.group] += 1;
+        serviceBasket.progress = Math.min(serviceBasket.cost, serviceBasket.progress + source.value);
+        carrying = null;
+        playSound("delivery");
+        recordServiceValue(source.value);
+        const missing = missingRequiredItems(serviceBasket, serviceBasket.required);
+        if (serviceBasket.progress >= serviceBasket.cost && missing.length === 0) {
+          serviceBasket.done = true;
+          advancePoolPhase();
+        } else {
+          messageElement.textContent = missing.length
+            ? `Cesto: totale € ${serviceBasket.progress} su € ${serviceBasket.cost}. Manca ${missing.join(", ")}.`
+            : `Cesto: totale € ${serviceBasket.progress} su € ${serviceBasket.cost}.`;
+        }
+        updateStats();
+      }
+    }
+
+    function updateParking() {
+      const centers = [80, 200, 320, 440];
+      if (parkingStage === "ticket" && Math.hypot(car.x - 96, car.y - 485) < 75) {
+        if (money < 10) {
+          messageElement.textContent = "Servono € 10. Attendi il prossimo incasso dell'hotel.";
+          return;
+        }
+        money -= 10;
+        receiptVisible = true;
+        parkingStage = "find";
+        playSound("receipt");
+        messageElement.textContent = "Ricevuta PAGATO! Parcheggia la prima auto nel posto illuminato.";
+        updateStats();
+      }
+      if (parkingStage === "find" && Math.hypot(car.x - centers[activeCarIndex], car.y - 190) < 42) {
+        Object.assign(car, {
+          x: centers[activeCarIndex],
+          y: 190,
+          targetX: centers[activeCarIndex],
+          targetY: 190
+        });
+        parkingStage = "parked";
+        messageElement.textContent = "Auto nel posto: toccala per chiuderla.";
+      }
+      if (parkingStage === "complete" && player.x >= 382 && player.x <= 506 && player.y >= 305 && player.y <= 387) {
+        enterGym();
+      }
+    }
+
+    function lockActiveCar() {
+      parkedCars.push({ color: carColors[activeCarIndex] });
+      playSound("lock");
+      if (parkedCars.length === 4) {
+        parkingStage = "complete";
+        Object.assign(player, { x: 260, y: 350, targetX: 260, targetY: 350 });
+        playSound("victory");
+        messageElement.textContent = "Quattro auto parcheggiate e chiuse: la porta della palestra è aperta!";
+      } else {
+        activeCarIndex += 1;
+        parkingStage = "find";
+        resetActiveCar();
+        messageElement.textContent = `Auto ${parkedCars.length} chiusa. Porta l'auto ${activeCarIndex + 1} nel posto illuminato.`;
+      }
+      updateStats();
+    }
+
+    function enterGym() {
+      level4Area = "gym";
+      carrying = null;
+      Object.assign(player, { x: 260, y: 570, targetX: 260, targetY: 570 });
+      Object.assign(cleaner, { x: 450, y: 570, targetX: 450, targetY: 570, cleaningSince: 0 });
+      messageElement.textContent = "Ogni carico di pesi vale € 20: raggiungi il prezzo, poi arriva l'addetta.";
+      updateStats();
+    }
+
+    function updateGym(now) {
+      if (discardCarriedItem()) return;
+      if (!carrying) pickupFromSource();
+      else {
+        const target = serviceTargets.find(item => !item.loaded && !item.done && insideRect(player.x, player.y, item));
+        if (target) {
+          const source = sourceForItem(carrying);
+          target.progress = Math.min(target.cost, target.progress + source.value);
+          carrying = null;
+          playSound("delivery");
+          recordServiceValue(source.value);
+          if (target.progress >= target.cost) {
+            target.loaded = true;
+            playSound("unlock");
+            messageElement.textContent = `${target.label}: raggiunti € ${target.cost}. L'addetta sta arrivando.`;
+          } else {
+            messageElement.textContent = `${target.label}: pesi da € ${source.value}, totale € ${target.progress} su € ${target.cost}.`;
+          }
+          updateStats();
+        }
+      }
+      const targetToClean = serviceTargets.find(target => target.loaded && !target.done);
+      if (targetToClean) {
+        moveCleanerTo(targetToClean, now, () => {
+          targetToClean.done = true;
+          targetToClean.loaded = false;
+          playSound("clean");
+          addEarnings(75);
+          if (serviceTargets.every(target => target.done)) {
+            playSound("victory");
+            messageElement.textContent = "Palestra completa! Ritorno automatico alla hall...";
+            restartTimer = setTimeout(startGame, 2800);
+          } else {
+            messageElement.textContent = `${targetToClean.label} pulito: compenso € 75!`;
+          }
+          updateStats();
+        });
+      }
+    }
+
+    function movePlayer() {
+      if (level === 4 && level4Area === "parking" && parkingStage !== "complete") {
+        if (parkingStage === "parked") return;
+        const dx = car.targetX - car.x;
+        const dy = car.targetY - car.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance > 2) {
+          car.x += dx / distance * Math.min(2.7, distance);
+          car.y += dy / distance * Math.min(2.7, distance);
+        }
+        return;
+      }
+      const dx = player.targetX - player.x;
+      const dy = player.targetY - player.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 2) {
+        player.x += dx / distance * Math.min(3.6, distance);
+        player.y += dy / distance * Math.min(3.6, distance);
+      }
+    }
+
+    function gameLoop(now) {
+      if (!running) return;
+      movePlayer();
+      updateHotel(now);
+      drawHotel();
+      animationFrame = requestAnimationFrame(gameLoop);
+    }
+
+    function updateStats() {
+      moneyElement.textContent = money;
+      guestsElement.textContent = guests;
+      if (level === 1) {
+        progressLabelElement.textContent = "CAMERE";
+        roomCountElement.textContent = rooms.filter(room => room.unlocked).length;
+        levelNumberElement.textContent = "1 / 4";
+      } else if (level === 2) {
+        progressLabelElement.textContent = `BAGNI F${bathroomPhase}`;
+        roomCountElement.textContent = `${serviceTargets.filter(target => target.done).length} / 4`;
+        levelNumberElement.textContent = `2 / 4 · ${bathroomPhase}/3`;
+      } else if (level === 3) {
+        if (poolPhase === 1) {
+          progressLabelElement.textContent = "AREE PISC.";
+          roomCountElement.textContent = `${serviceTargets.filter(target => target.done).length} / 4`;
+        } else if (serviceBasket) {
+          progressLabelElement.textContent = `CESTO F${poolPhase}`;
+          roomCountElement.textContent = `${totalDelivered(serviceBasket)} / ${sumRequired(serviceBasket.required)}`;
+        } else {
+          progressLabelElement.textContent = "PISCINA";
+          roomCountElement.textContent = "0 / 0";
+        }
+        levelNumberElement.textContent = `3 / 4 · ${poolPhase}/3`;
+      } else if (level4Area === "parking") {
+        progressLabelElement.textContent = "AUTO CHIUSE";
+        roomCountElement.textContent = `${parkedCars.length} / 4`;
+        levelNumberElement.textContent = "4 / 4";
+      } else {
+        progressLabelElement.textContent = "ATTREZZI";
+        roomCountElement.textContent = `${serviceTargets.filter(target => target.done).length} / 6`;
+        levelNumberElement.textContent = "4 / 4";
+      }
+    }
+
+    function setDestination(event) {
+      const rectangle = canvas.getBoundingClientRect();
+      const targetX = Math.max(18, Math.min(WIDTH - 18, (event.clientX - rectangle.left) * WIDTH / rectangle.width));
+      const targetY = Math.max(18, Math.min(HEIGHT - 18, (event.clientY - rectangle.top) * HEIGHT / rectangle.height));
+      if (level === 4 && level4Area === "parking" && parkingStage !== "complete") {
+        car.targetX = targetX;
+        car.targetY = targetY;
+      } else {
+        player.targetX = targetX;
+        player.targetY = targetY;
+      }
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+      ensureAudio();
+      const rectangle = canvas.getBoundingClientRect();
+      const pointX = (event.clientX - rectangle.left) * WIDTH / rectangle.width;
+      const pointY = (event.clientY - rectangle.top) * HEIGHT / rectangle.height;
+      if (level === 4 && level4Area === "parking" && parkingStage === "parked" &&
+          Math.hypot(pointX - car.x, pointY - car.y) < 65) {
+        lockActiveCar();
+        return;
+      }
+      pointerHeld = true;
+      canvas.setPointerCapture(event.pointerId);
+      setDestination(event);
+    });
+    canvas.addEventListener("pointermove", event => {
+      if (pointerHeld) setDestination(event);
+    });
+    function stopWalking(event) {
+      pointerHeld = false;
+      if (level === 4 && level4Area === "parking" && parkingStage !== "complete") {
+        car.targetX = car.x;
+        car.targetY = car.y;
+      } else {
+        player.targetX = player.x;
+        player.targetY = player.y;
+      }
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    }
+    canvas.addEventListener("pointerup", stopWalking);
+    canvas.addEventListener("pointercancel", stopWalking);
+    canvas.addEventListener("contextmenu", event => event.preventDefault());
+    document.getElementById("newGame").addEventListener("click", () => {
+      if (level === 1) startGame();
+      else {
+        if (level === 2) bathroomPhase = 1;
+        if (level === 3) poolPhase = 1;
+        setupChapter(true);
+      }
+    });
+    document.querySelectorAll(".level-button").forEach(button => {
+      button.addEventListener("click", () => switchLevel(Number(button.dataset.level)));
+    });
+    soundButton.addEventListener("click", () => {
+      ensureAudio();
+      muted = !muted;
+      soundButton.textContent = muted ? "🔇 Muto" : "🔊 Suoni";
+      soundButton.setAttribute("aria-pressed", String(muted));
+      if (!muted) playSound("delivery");
+    });
+    startGame();
+  </script>
+</body>
+</html>

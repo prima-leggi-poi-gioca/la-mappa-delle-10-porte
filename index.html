@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>La Mappa delle 10 Porte - I giochi</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff6ff;color:#1e3a5f;font:18px/1.5 "Trebuchet MS","Segoe UI",Verdana,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:1.75rem;line-height:1.2;margin:.5em 0 .2em;text-wrap:balance} h2{font-size:1.25rem;margin:.2em 0}
+.stelle{font-size:1.15rem}.spenta{filter:grayscale(1);opacity:.3}
+button,.vai{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:14px;padding:12px 20px;min-height:48px;background:#2563eb;color:#fff;text-decoration:none;display:inline-block}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid #d97706;outline-offset:2px}
+.chiaro{background:#fff;color:#1e3a5f;border:2px solid #2563eb}
+.griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin:18px 0}
+.card{background:#fff;color:#1e3a5f;border:2px solid #93c5fd;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.card .t{padding:10px 12px 14px}.card small{display:block;font-weight:400;color:#475569}
+.fig{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#dbeafe}
+.grande{max-width:520px;margin:12px auto;border-radius:18px;overflow:hidden}
+.box{background:#fff;border:2px solid #93c5fd;border-radius:18px;padding:18px;margin:16px 0;text-align:center}
+.msg{font-weight:700;min-height:1.6em}.riga{margin:14px 0}.testo{white-space:pre-line;font-style:italic}
+input{font:inherit;font-size:1.4rem;text-transform:uppercase;letter-spacing:3px;text-align:center;border:3px solid #2563eb;border-radius:14px;padding:10px;width:min(100%,320px);color:#1e3a5f}
+.premio{background:#dcfce7;color:#166534;border-radius:14px;padding:14px;font-weight:700;margin-bottom:14px}
+footer{text-align:center;color:#475569;font-size:.9rem;padding:20px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><button class="chiaro" id="casa" type="button">🗺️ Tutte le porte</button><div class="stelle" id="stelle" role="img"></div></header>
+<main id="main"></main>
+<footer>I giochi del libro «La Mappa delle 10 Porte» • Prima leggi, poi gioca!<br>Stelle e record restano solo su questo dispositivo.</footer>
+</div>
+<script>
+'use strict';
+const P=[{"app": "Labirinto Magico", "cap": "La Porta del Bosco Intrecciato", "parola": "BUSSOLA", "domanda": "Quale oggetto d'ottone ha trovato Mia vicino alla fontana per orientarsi nel labirinto?", "e": "🧭", "dir": "labirinto", "tipo": "Proverbio del Gufo Saggio", "testo": "«Chi corre senza guardare gira in tondo tutto il giorno; chi si ferma a osservare trova subito il ritorno!»"}, {"app": "Puzzle di Legno", "cap": "Il Ponte dei Blocchi Antichi", "parola": "INCASTRO", "domanda": "Qual è il segreto scoperto da Mia per far combaciare perfettamente i blocchi del ponte?", "e": "🧩", "dir": "puzzle", "tipo": "Barzelletta del Castoro", "testo": "— Qual è il colmo per un castoro falegname?\n— Avere sempre un… blocco dello scrittore!"}, {"app": "Caramelle", "cap": "La Pioggia Dolce del Villaggio Zucchero", "parola": "ARCOBALENO", "domanda": "Che tipo di scintilla appare quando riesci ad allineare tante caramelle dello stesso colore?", "e": "🍬", "dir": "caramelle", "tipo": "Filastrocca del Villaggio Zucchero", "testo": "Tre ciliegie rosse e un limone giallo,\nle caramelle fanno un gran ballo:\nse le metti in fila con attenzione,\nscoppia un arcobaleno nel vallone!"}, {"app": "Gioco delle Penne", "cap": "Lo Scrittorio Volante delle Piume Blu", "parola": "INCHIOSTRO", "domanda": "Di cosa era pieno il calamaio d'argento sul tavolo centrale della biblioteca?", "e": "🖋️", "dir": "penne", "tipo": "Barzelletta della Biblioteca", "testo": "— Cosa dice una penna blu a una penna rossa che corre troppo?\n— «Calma, o finisci fuori dalle righe!»"}, {"app": "Hotel", "cap": "La Locanda delle Cento Chiavi", "parola": "VALIGIA", "domanda": "Cosa portava con sé ogni ospite che arrivava al bancone della Locanda delle Cento Chiavi?", "e": "🧳", "dir": "hotel", "tipo": "Proverbio dell'Albergatore", "testo": "«Una stanza in ordine e un sorriso sincero valgono più di un palazzo intero!»"}, {"app": "Gioco della Gru", "cap": "Il Cantiere del Gigante Gentile", "parola": "TORRE", "domanda": "Cosa stava costruendo il gigante Brando al centro della valle per guardare la luna da vicino?", "e": "🏗️", "dir": "gru", "tipo": "Poesia del Gigante Gentile", "testo": "Un piano alla volta, dritto verso il blu,\ncon mano sicura si sale lassù:\nse hai pazienza e non vai di fretta,\ntocchi le stelle dalla tua vetta!"}, {"app": "Sciatore", "cap": "La Pista delle Nuvole di Neve", "parola": "VALANGA", "domanda": "Cosa rotolava giù dalla cresta dietro gli sciatori, rischiando di trasformarli in pupazzi di neve?", "e": "⛷️", "dir": "sciatore", "tipo": "Barzelletta sulla Neve", "testo": "— Cosa fa un pupazzo di neve quando arriva il sole di primavera?\n— Si scioglie… dall'emozione!"}, {"app": "Moto", "cap": "La Strada del Vento Rosso", "parola": "TURBO", "domanda": "Come si chiama il pulsante verde sul manubrio che fa accelerare la moto nei tratti liberi?", "e": "🏍️", "dir": "moto", "tipo": "Filastrocca del Vento Rosso", "testo": "Casco allacciato e occhi avanti,\nla strada corre tra onde brillanti:\ncurva pulita e un soffio di vento,\nal faro del mare arrivi contento!"}, {"app": "Palline Laser", "cap": "La Grotta dei Raggi di Cristallo", "parola": "PRISMA", "domanda": "Quale oggetto trasparente incastonato nel cannone divide la luce e aiuta a mirare con precisione?", "e": "🔮", "dir": "palline", "tipo": "Proverbio della Grotta di Cristallo", "testo": "«Un piccolo raggio ben indirizzato vale più di cento colpi tirati a caso!»"}, {"app": "Flipper delle Stelle", "cap": "Il Palazzo delle Stelle Danzanti", "parola": "COMETA", "domanda": "A cosa assomigliava la sfera d'argento quando correva veloce sulla rampa lasciando una coda luminosa?", "e": "☄️", "dir": "flipper", "tipo": "Poesia Finale dell'Esploratore", "testo": "Dieci porte aperte, dieci stelle accese,\ndieci belle storie e nuove imprese:\nchi legge con cuore e gioca con gioia,\nnon conosce mai la noia!"}];
+const $=s=>document.querySelector(s),main=$('#main'),qui={};
+const leggi=k=>{try{return localStorage.getItem('mappa_'+k)}catch(e){return qui[k]||null}},scrivi=(k,v)=>{qui[k]=v;try{localStorage.setItem('mappa_'+k,v)}catch(e){}};
+const aperta=n=>leggi('aperta'+n)==='1';
+function el(tag,attr={},...figli){const x=document.createElement(tag);for(const k in attr){if(k==='on')x.addEventListener('click',attr[k]);else x.setAttribute(k,attr[k])}x.append(...figli);return x}
+const btn=(t,f,c='')=>el('button',{type:'button',class:c,on:f},t);
+function parla(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+const figura=n=>el('img',{class:'fig',src:'img/cap'+n+'.jpg',alt:P[n-1].cap});
+const pulita=t=>t.normalize('NFD').replace(/[^a-zA-Z]/g,'').toUpperCase();
+function stelle(){const k=P.filter((_,i)=>aperta(i+1)).length,s=$('#stelle');s.replaceChildren(...P.map((_,i)=>el('span',{class:i<k?'':'spenta'},'⭐')));s.setAttribute('aria-label',k+' stelle su 10');return k}
+function home(){$('#casa').hidden=true;const k=stelle();
+  main.replaceChildren(el('h1',{},'La Mappa delle 10 Porte'),el('p',{},'Leggi il capitolo, trova la Parola Magica e apri la porta del gioco!'));
+  if(k===10)main.append(el('div',{class:'premio'},'🏆 Tutte le 10 porte sono aperte! Ora compila il Diploma alla fine del libro.'));
+  main.append(el('div',{class:'griglia'},...P.map((m,i)=>el('button',{type:'button',class:'card',on:()=>location.hash=i+1},figura(i+1),el('div',{class:'t'},m.e+' '+m.app,el('small',{},'Porta '+(i+1)+(aperta(i+1)?' • ⭐ aperta':' • 🔒 chiusa')))))));
+  if(k){let ok=false;const b=btn('Ricomincia da capo',()=>{if(!ok){ok=true;b.textContent='Tocca ancora per chiudere tutte le porte';return}for(let i=1;i<11;i++)scrivi('aperta'+i,'0');home()},'chiaro');main.append(b)}}
+function porta(n,appena){const m=P[n-1];$('#casa').hidden=false;stelle();
+  main.replaceChildren(el('h1',{},m.app),el('p',{},'Porta '+n+' • '+m.cap),el('div',{class:'grande'},figura(n)));
+  if(aperta(n)){
+    const b=el('section',{class:'box gioco'});if(appena)b.append(el('div',{class:'premio',role:'status'},'🌟 Porta aperta! Ora colora la stella del capitolo '+n+' sul libro.'));
+    b.append(el('a',{class:'vai',href:'giochi/'+m.dir+'/index.html'},m.e+' Gioca a '+m.app));
+    main.append(b,el('section',{class:'box'},el('h2',{},m.tipo),el('p',{class:'testo'},m.testo),btn('🔊 Ascolta',()=>parla(m.testo.replace(/\n/g,' ')),'chiaro')));
+    if(appena)b.scrollIntoView({block:'start'});return}
+  let prove=0;const inp=el('input',{id:'parola',maxlength:'20',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'}),msg=el('p',{class:'msg',role:'status'});
+  const f=el('form',{},el('p',{},el('label',{for:'parola'},'Scrivi la Parola Magica ('+m.parola.length+' lettere):')),inp,el('div',{class:'riga'},el('button',{type:'submit'},'🔑 Apri la porta')),msg);
+  f.addEventListener('submit',e=>{e.preventDefault();if(pulita(inp.value)===m.parola){scrivi('aperta'+n,'1');porta(n,true);return}prove++;msg.textContent=prove<2?'Quasi! Cercala nel capitolo '+n+': è scritta tutta in MAIUSCOLO.':'Un aiutino: comincia con '+m.parola.slice(0,Math.min(prove,m.parola.length-1))+'…';inp.select()});
+  main.append(el('section',{class:'box gioco'},el('h2',{},'🔑 Trova la Parola Magica'),el('p',{},m.domanda),btn('🔊 Ascolta la domanda',()=>parla(m.domanda),'chiaro'),f))}
+$('#casa').addEventListener('click',()=>location.hash='');
+function rotta(){try{speechSynthesis.cancel()}catch(e){}const n=/^#(10|[1-9])$/.test(location.hash)?+location.hash.slice(1):0;n?porta(n):home();if(!n||!aperta(n))scrollTo(0,0)}
+addEventListener('hashchange',rotta);rotta();
+</script>
+</body>
+</html>

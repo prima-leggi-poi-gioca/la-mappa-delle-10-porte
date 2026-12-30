@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Moto</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Trebuchet MS",Segoe UI,Verdana,sans-serif;
+    background:radial-gradient(circle at 50% 0%,#193722,#081208 70%,#020502);
+    color:#fff;min-height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:18px;
+    position:relative;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:linear-gradient(rgba(2,10,5,.30),rgba(2,8,4,.72)),url("moto-bg.svg") center/cover no-repeat;
+    filter:saturate(1.15);
+  }
+  .bgvid{
+    position:fixed;inset:0;width:100%;height:100%;
+    object-fit:cover;z-index:-1;opacity:.5;pointer-events:none;
+  }
+  h1{
+    font-size:clamp(28px,6vw,40px);letter-spacing:2px;margin-bottom:4px;text-align:center;
+    color:#7cfc9b;text-shadow:0 0 18px rgba(60,220,120,.6);
+  }
+  .sub{font-size:13px;opacity:.8;margin-bottom:12px;text-align:center;}
+
+  .stage{
+    position:relative;
+    background:#000;border:3px solid #25a04a;border-radius:14px;
+    box-shadow:0 0 0 3px #0b3317,0 0 40px rgba(37,160,74,.45);
+    padding:8px;
+  }
+  canvas{display:block;background:#0a120a;border-radius:8px;width:min(360px,calc(100vw - 42px));height:auto;touch-action:none;}
+
+  .ui{
+    margin-top:12px;
+    width:min(360px,96vw);
+    position:relative;
+  }
+  .hud{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    width:100%;
+  }
+  .stat{
+    background:rgba(255,255,255,.08);padding:7px 12px;border-radius:999px;
+    font-size:14px;font-weight:bold;
+  }
+  .btnRow{display:flex;gap:8px;margin-top:10px;justify-content:center;}
+  .lv{
+    font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;
+    padding:9px 16px;border-radius:999px;border:none;
+    background:linear-gradient(180deg,#2fbf5e,#1b8a40);color:#fff;
+    box-shadow:0 4px 0 #0e4a24;
+  }
+  .lv.active{background:linear-gradient(180deg,#ffd36e,#f39c12);color:#3a2500;box-shadow:0 4px 0 #9c6a00;}
+  .lv:active{transform:translateY(3px);box-shadow:0 1px 0 #0e4a24;}
+  .msg{height:20px;margin-top:8px;font-size:15px;font-weight:bold;text-align:center;
+    text-shadow:1px 1px 0 rgba(0,0,0,.4);}
+
+  .back{
+    position:fixed;top:12px;left:12px;z-index:40;
+    display:flex;align-items:center;gap:6px;
+    text-decoration:none;color:#fff;font-weight:bold;
+    background:rgba(6,20,10,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);border-radius:999px;
+    padding:8px 16px;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.4);
+  }
+  .back:hover{background:rgba(6,20,10,.9);}
+  .snd{
+    position:fixed;top:12px;right:12px;z-index:40;
+    width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:22px;
+    background:rgba(6,20,10,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.4);user-select:none;
+  }
+  .snd.on{background:rgba(40,150,90,.85);}
+  .keys{font-size:12px;opacity:.6;margin-top:8px;text-align:center;max-width:420px;line-height:1.6;}
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:10px;}
+  .action{
+    font-family:inherit;font-weight:800;color:#fff;cursor:pointer;border:0;
+    border-radius:14px;background:linear-gradient(180deg,#3d5161,#25323d);
+    box-shadow:0 4px 0 #111b22;padding:10px 16px;
+  }
+  .action:active{transform:translateY(3px);box-shadow:0 1px 0 #111b22;}
+
+  /* tasti grandi per il telefono */
+  .touchControls{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;
+    display:flex;justify-content:space-between;gap:10px;
+    padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));
+    pointer-events:none;
+  }
+  .steer{
+    pointer-events:auto;
+    font-family:inherit;font-weight:800;color:#fff;cursor:pointer;border:0;
+    width:38vw;max-width:170px;height:84px;font-size:40px;line-height:1;
+    border-radius:18px;
+    background:linear-gradient(180deg,#2fbf5e,#18753a);
+    border:2px solid rgba(255,255,255,.45);
+    box-shadow:0 5px 0 rgba(0,0,0,.35);
+    opacity:.92;touch-action:none;user-select:none;
+  }
+  .steer:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35);}
+  @media (min-width:760px){.touchControls{display:none;}}
+</style>
+<script>try{if(localStorage.getItem('mappa_aperta8')!=='1')location.replace('../../index.html#8')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
+<style>@media(max-width:759px){body{padding-top:64px!important;padding-bottom:130px!important;justify-content:flex-start!important}canvas{width:auto!important;max-width:calc(100vw - 42px);height:min(calc(100vh - 290px),calc((100vw - 42px)*1.55))!important}}</style>
+</head>
+<body>
+  
+  <script>(function(){var v=document.querySelector('.bgvid');if(!v)return;var go=function(){if(v.play)v.play().catch(function(){});};go();window.addEventListener('pointerdown',go,{once:true});window.addEventListener('keydown',go,{once:true});})();</script>
+  <a class="back" href="../../index.html#8">◀ Indietro</a>
+  <div class="snd on" id="snd" title="Accendi/Spegni il suono">🔊</div>
+
+  <h1>🏍️ MOTO</h1>
+  <div class="sub">Corri in moto sul percorso ed evita gli ostacoli — arriva al traguardo!</div>
+
+  <div class="stage">
+    <canvas id="cv" width="360" height="620"></canvas>
+  </div>
+
+  <div class="ui">
+    <div class="hud">
+      <div class="stat">📏 Metri: <span id="m">0</span></div>
+      <div class="stat">🏆 Record: <span id="best">0</span></div>
+      <div class="stat">🏁 Livello: <span id="lv">Facile</span></div>
+    </div>
+    <div class="btnRow">
+      <button class="lv" data-lv="facile">Facile</button>
+      <button class="lv" data-lv="medio">Medio</button>
+      <button class="lv" data-lv="difficile">Difficile</button>
+    </div>
+    <div class="actions">
+      <button class="action" id="restart">↻ Ricomincia</button>
+      <button class="action" id="pause">⏸ Pausa</button>
+    </div>
+    <div class="touchControls">
+      <button class="steer" data-dir="-1" aria-label="Vai a sinistra">◀</button>
+      <button class="steer" data-dir="1" aria-label="Vai a destra">▶</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="keys">Usa le <b>frecce</b> ← → (o <b>A</b>/<b>D</b>) per muoverti tra le corsie. Evita auto, coni e rocce. Raggiungi il traguardo per vincere.</div>
+
+<script>
+(function(){
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const mEl = document.getElementById('m');
+  const bestEl = document.getElementById('best');
+  const lvEl = document.getElementById('lv');
+  const msg = document.getElementById('msg');
+
+  const W = 360, H = 620;
+  const ROAD_L = 44, ROAD_R = 316;
+
+  const DIFF = {
+    facile:    { speed: 240, gap: 900,  goal: 5000,  multi:0.30, label:'Facile' },
+    medio:     { speed: 340, gap: 680,  goal: 9000,  multi:0.60, label:'Medio' },
+    difficile: { speed: 460, gap: 520,  goal: 14000, multi:0.90, label:'Difficile' }
+  };
+
+  let lvl = 'facile';
+  let cfg = DIFF[lvl];
+
+  let bike = { x: W/2, y: 520, w: 42, h: 66 };
+  let obstacles = [];
+  let scrolled = 0;      // distanza percorsa in px
+  let nextSpawn = 600;
+  let dir = 0;
+  let state = 'play';    // play | over | win
+  let deb = {x:0,y:0,w:0,h:0};
+  let last = 0;
+  let best = Number(localStorage.getItem('moto_record') || 0);
+  bestEl.textContent = best;
+
+  function meters(){ return Math.max(0, Math.round(scrolled/20)); }
+
+  function setLvl(k){
+    lvl = k; cfg = DIFF[k]; lvEl.textContent = cfg.label;
+    document.querySelectorAll('.lv').forEach(b=>b.classList.toggle('active', b.dataset.lv===k));
+  }
+  document.querySelectorAll('.lv').forEach(b=>b.addEventListener('click', ()=>{
+    setLvl(b.dataset.lv); resetGame();
+  }));
+
+  // ---- suoni ----
+  let audioCtx=null, muted=false;
+  function sblocca(){
+    if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(audioCtx && audioCtx.state==='suspended'){ audioCtx.resume(); }
+  }
+  ['pointerdown','pointerup','keydown','touchstart','click'].forEach(function(ev){
+    window.addEventListener(ev, sblocca, {passive:true});
+  });
+  function tone(f,dur,type,vol,when,scivola){
+    if(muted) return;
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+    if(!audioCtx) return;
+    const t=audioCtx.currentTime+(when||0);
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(f,t);
+    if(scivola) o.frequency.exponentialRampToValueAtTime(scivola,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.14,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }
+  function suonoAccel(){ tone(120,0.25,'sawtooth',0.04,0,260); }
+  function suonoUrto(){ tone(320,0.28,'sawtooth',0.2,0,90); tone(200,0.3,'sawtooth',0.18,0.1,70); }
+  function suonoVinci(){ [523,659,784,1047].forEach((f,i)=>tone(f,0.16,'triangle',0.2,i*0.12)); }
+  const sndBtn=document.getElementById('snd');
+  sndBtn.addEventListener('click',()=>{
+    muted=!muted; sndBtn.classList.toggle('on',!muted); sndBtn.textContent=muted?'🔇':'🔊';
+    if(audioCtx&&audioCtx.state==='suspended'&&!muted) audioCtx.resume();
+  });
+
+  const OBS = [
+    {emoji:'🚗',w:46,h:30,bg:'#d64545'},
+    {emoji:'🚙',w:46,h:30,bg:'#d6a145'},
+    {emoji:'🚚',w:50,h:40,bg:'#6a6fd6'},
+    {emoji:'🛵',w:40,h:34,bg:'#45b6d6'},
+    {emoji:'🪨',w:36,h:30,bg:'#8a8a8a'},
+    {emoji:'⛔',w:34,h:34,bg:'#c0392b'}
+  ];
+
+  function resetGame(){
+    bike.x = W/2;
+    obstacles = [];
+    scrolled = 0; nextSpawn = 500;
+    mEl.textContent = '0';
+    state='play'; msg.textContent='';
+    dir=0;last=performance.now();
+    document.getElementById('pause').textContent='⏸ Pausa';
+  }
+
+  function spawn(){
+    const roadW = ROAD_R - ROAD_L;
+    const laneW = roadW/4;
+    let count = 1;
+    const r = Math.random();
+    if(r < cfg.multi) count = 2;
+    if(r < cfg.multi*0.4) count = 3;               // lascia sempre almeno 1 corsia libera
+    const lanes = [0,1,2,3];
+    for(let i=lanes.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=lanes[i]; lanes[i]=lanes[j]; lanes[j]=t; }
+    for(let k=0;k<count;k++){
+      const o = OBS[Math.floor(Math.random()*OBS.length)];
+      const cx = ROAD_L + lanes[k]*laneW + laneW/2;
+      const x = Math.max(ROAD_L+6, Math.min(ROAD_R-o.w-6, cx - o.w/2 + (Math.random()*8-4)));
+      obstacles.push({x, y:-60 - k*10, w:o.w, h:o.h, emoji:o.emoji, bg:o.bg, hit:false});
+    }
+  }
+
+  function crash(){
+    state='over';
+    suonoUrto();
+    msg.textContent='💥 Incidente! Premi Ricomincia';
+    saveBest();
+  }
+
+  function win(){
+    state='win';
+    suonoVinci();
+    msg.textContent='🏁 🏆 Traguardo! Bravissima!';
+    saveBest();
+  }
+
+  function saveBest(){
+    const value=meters();
+    if(value>best){
+      best=value; bestEl.textContent=best;
+      localStorage.setItem('moto_record',String(best));
+    }
+  }
+
+  function update(dt){
+    // movimento moto
+    bike.x += dir * (300*dt * (cfg.speed/300));
+    bike.x = Math.max(ROAD_L+6, Math.min(ROAD_R-bike.w-6, bike.x));
+
+    // avanzamento e spawn
+    scrolled += cfg.speed*dt;
+    nextSpawn -= cfg.speed*dt;
+    if(nextSpawn<=0){
+      spawn(); nextSpawn = cfg.gap*(0.6+Math.random()*0.7);
+    }
+    for(const o of obstacles) o.y += cfg.speed*dt;
+    obstacles = obstacles.filter(o=>o.y < H+60);
+
+    // collisione
+    const bx=bike.x, by=bike.y, bw=bike.w, bh=bike.h;
+    for(const o of obstacles){
+      const ox=o.x, oy=o.y, ow=o.w, oh=o.h;
+      if(bx < ox+ow && bx+bw > ox && by < oy+oh && by+bh > oy){
+        crash(); return;
+      }
+    }
+
+    // traguardo
+    const m = meters();
+    if(mEl.textContent != m) suonoAccel();
+    mEl.textContent = m;
+    if(scrolled >= cfg.goal){ win(); return; }
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#0a120a';
+    ctx.fillRect(0,0,W,H);
+
+    // prato (laterale)
+    ctx.fillStyle='#173d1b';
+    ctx.fillRect(0,0,ROAD_L,H); ctx.fillRect(ROAD_R,0,W-ROAD_R,H);
+    const scenery=(scrolled*.75)%110;
+    for(let y=-110+scenery;y<H+80;y+=110){
+      ctx.font='30px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🌲',20,y);ctx.fillText('🌲',340,y+52);
+      ctx.fillStyle='#ffef8a';ctx.fillRect(38,y+38,4,24);ctx.fillRect(318,y+88,4,24);
+    }
+
+    // strada
+    ctx.fillStyle='#2a2f33';
+    ctx.fillRect(ROAD_L,0,ROAD_R-ROAD_L,H);
+    // linee laterali
+    ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(ROAD_L,0); ctx.lineTo(ROAD_L,H); ctx.moveTo(ROAD_R,0); ctx.lineTo(ROAD_R,H); ctx.stroke();
+    // tratteggio centrale
+    ctx.strokeStyle='#ffd36e'; ctx.lineWidth=4;
+    const dash = (scrolled/8)%48;
+    ctx.setLineDash([28,20]); ctx.lineDashOffset = -dash;
+    ctx.beginPath(); ctx.moveTo(W/2,0); ctx.lineTo(W/2,H); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // traguardo in arrivo
+    if(scrolled+300 >= cfg.goal){
+      const gy = cfg.goal - scrolled;
+      if(gy>0 && gy<H+40){
+        ctx.save();
+        ctx.strokeStyle='#fff'; ctx.lineWidth=8;
+        // bandiera a scacchi
+        for(let r=0;r<4;r++)for(let c=0;c<20;c++){
+          ctx.fillStyle=(r+c)%2?'#111':'#fff';
+          ctx.fillRect(ROAD_L+c*(ROAD_R-ROAD_L)/20, gy-4+r*4, (ROAD_R-ROAD_L)/20, 4);
+        }
+        ctx.strokeStyle='#ffd36e'; ctx.lineWidth=3; ctx.strokeRect(ROAD_L,gy-8,ROAD_R-ROAD_L,20);
+        ctx.restore();
+      }
+    }
+
+    // ostacoli
+    for(const o of obstacles){
+      ctx.save();
+      ctx.fillStyle='rgba(0,0,0,.3)';
+      roundRect(o.x+3,o.y+5,o.w,o.h,7); ctx.fill();
+      ctx.fillStyle=o.bg;
+      roundRect(o.x,o.y,o.w,o.h,7); ctx.fill();
+      ctx.font='20px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(o.emoji, o.x+o.w/2, o.y+o.h/2+1);
+      ctx.restore();
+    }
+
+    // moto
+    ctx.save();
+    ctx.fillStyle='rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.ellipse(bike.x+bike.w/2+3, bike.y+bike.h+4, bike.w/2, 8, 0, 0, 7); ctx.fill();
+    ctx.font='44px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('🏍️', bike.x+bike.w/2, bike.y+bike.h/2);
+    ctx.restore();
+
+    // schermate di fine
+    if(state==='over'||state==='win'){
+      ctx.fillStyle='rgba(0,0,0,.72)';
+      ctx.fillRect(0,0,W,H);
+      ctx.font='700 34px "Trebuchet MS",sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle = state==='win' ? '#7cff9b' : '#ff8a8a';
+      ctx.fillText(state==='win' ? '🏆 TRAGUARDO!' : '💥 INCIDENTE!', W/2, H/2-20);
+      ctx.fillStyle='#fff'; ctx.font='18px "Trebuchet MS",sans-serif';
+      ctx.fillText(meters()+' metri', W/2, H/2+16);
+      ctx.fillText('Premi Ricomincia per ripartire', W/2, H/2+46);
+    }
+    if(state==='pause'){
+      ctx.fillStyle='rgba(0,0,0,.66)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#fff';ctx.font='700 34px "Trebuchet MS",sans-serif';ctx.textAlign='center';
+      ctx.fillText('⏸ PAUSA',W/2,H/2);
+    }
+  }
+
+  function frame(ts){
+    if(!last) last=ts;
+    let dt=(ts-last)/1000; last=ts;
+    if(dt>0.05) dt=0.05;
+    if(state==='play') update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  const keys={};
+  window.addEventListener('keydown', e=>{
+    if(['ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    if(e.key===' '){ togglePause(); return; }
+    if((e.key==='Enter'||e.key==='r'||e.key==='R')&&(state==='over'||state==='win')){ resetGame(); return; }
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ dir=-1; keys.l=true; }
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ dir=1; keys.r=true; }
+    if((e.key==='ArrowLeft'||e.key==='a')&&keys.r) dir=0;
+  });
+  window.addEventListener('keyup', e=>{
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ keys.l=false; dir = keys.r?1:0; }
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ keys.r=false; dir = keys.l?-1:0; }
+  });
+  // touch: swipe/trascina a sinistra/destra
+  let touchX = null;
+  cv.addEventListener('touchstart', e=>{ touchX=e.touches[0].clientX; e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchmove', e=>{
+    const r=cv.getBoundingClientRect();
+    const rel=(e.touches[0].clientX-r.left)/r.width;
+    bike.x=Math.max(ROAD_L+6,Math.min(ROAD_R-bike.w-6,rel*W-bike.w/2));
+    e.preventDefault();
+  }, {passive:false});
+  cv.addEventListener('touchend', e=>{
+    if(touchX===null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    dir = 0;
+    touchX=null;
+  });
+  window.addEventListener('mousemove', e=>{
+    const r=cv.getBoundingClientRect();
+    if(e.clientX>=r.left && e.clientX<=r.right){
+      const rel=(e.clientX-r.left);
+      bike.x = Math.max(ROAD_L+6, Math.min(ROAD_R-bike.w-6, ROAD_L+6+(rel/r.width)*(ROAD_R-ROAD_L-12-bike.w)));
+      dir=0;
+    }
+  });
+  document.querySelectorAll('.steer').forEach(b=>{
+    const start=e=>{ e.preventDefault(); dir=Number(b.dataset.dir); };
+    const stop=e=>{ e.preventDefault(); dir=0; };
+    b.addEventListener('pointerdown',start);
+    b.addEventListener('pointerup',stop);
+    b.addEventListener('pointercancel',stop);
+    b.addEventListener('pointerleave',stop);
+    b.addEventListener('touchstart',start,{passive:false});
+    b.addEventListener('touchend',stop,{passive:false});
+    b.addEventListener('touchcancel',stop,{passive:false});
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  function togglePause(){
+    if(state==='play'){
+      state='pause';msg.textContent='Gioco in pausa';document.getElementById('pause').textContent='▶ Continua';
+    } else if(state==='pause'){
+      state='play';msg.textContent='';last=performance.now();document.getElementById('pause').textContent='⏸ Pausa';
+    }
+  }
+  document.getElementById('restart').addEventListener('click',resetGame);
+  document.getElementById('pause').addEventListener('click',togglePause);
+
+  resetGame();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

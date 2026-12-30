@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>La Gru Acchiappa-Peluche</title>
+<style>
+  :root{
+    --brown:#6b4423;
+    --machine:#ff5c8a;
+    --machine-dark:#e23e6d;
+    --glass:#bfeef0;
+    --metal:#c9d2dc;
+    --metal-dark:#8a97a6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Trebuchet MS",Verdana,sans-serif;
+    background:radial-gradient(circle at 50% 0%,#7ec7d8,#3a8fb0 60%,#26607a);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:14px 10px 30px;
+    min-height:100%;
+    color:#fff;
+    overflow-x:hidden;
+  }
+  h1{
+    font-size:clamp(20px,5vw,30px);
+    text-shadow:2px 2px 0 var(--machine-dark),4px 4px 0 rgba(0,0,0,.25);
+    letter-spacing:1px;
+    margin-bottom:4px;
+    text-align:center;
+  }
+  .sub{font-size:13px;opacity:.9;margin-bottom:12px;text-align:center;}
+
+  .machine{
+    width:min(360px,94vw);
+    background:linear-gradient(180deg,var(--machine),var(--machine-dark));
+    border-radius:22px;
+    padding:14px 14px 18px;
+    box-shadow:0 18px 40px rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.35);
+    position:relative;
+  }
+  .marquee{
+    background:linear-gradient(180deg,#fff,#ffe3ec);
+    color:var(--machine-dark);
+    text-align:center;
+    font-weight:bold;
+    font-size:15px;
+    padding:6px 4px;
+    border-radius:12px 12px 4px 4px;
+    letter-spacing:2px;
+    box-shadow:0 3px 0 rgba(0,0,0,.15);
+    text-transform:uppercase;
+  }
+
+  .cabinet{
+    position:relative;
+    margin-top:10px;
+    height:340px;
+    background:
+      radial-gradient(circle at 20% 15%,rgba(255,255,255,.25),transparent 40%),
+      radial-gradient(circle at 80% 25%,rgba(120,220,255,.18),transparent 45%),
+      linear-gradient(180deg,#0e5d8f 0%,#1889b8 38%,#3db9cf 68%,#a8e4e0 88%,#d9b37c 100%);
+    border:4px solid rgba(255,255,255,.6);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  /* bollicine che salgono */
+  .bubbles{position:absolute;inset:0;pointer-events:none;z-index:1;}
+  .bubble{
+    position:absolute;bottom:-20px;
+    width:10px;height:10px;border-radius:50%;
+    background:rgba(255,255,255,.35);
+    border:1px solid rgba(255,255,255,.5);
+    animation:rise linear infinite;
+  }
+  @keyframes rise{
+    from{transform:translateY(0) scale(1);opacity:.8;}
+    to{transform:translateY(-360px) scale(1.3);opacity:0;}
+  }
+  /* fondo sabbioso */
+  .sand{
+    position:absolute;left:0;right:0;bottom:0;height:34px;z-index:1;
+    background:linear-gradient(180deg,rgba(225,190,130,.9),#c89a5f);
+  }
+  /* alghe che ondeggiano */
+  .seaweed{position:absolute;bottom:14px;width:6px;z-index:1;transform-origin:bottom center;}
+  .seaweed.w1{left:14%;height:64px;background:linear-gradient(180deg,#1e7a3c,#0c4a22);border-radius:6px;animation:sway 3.2s ease-in-out infinite;}
+  .seaweed.w2{left:28%;height:46px;background:linear-gradient(180deg,#2a9448,#15592b);border-radius:6px;animation:sway 3.8s ease-in-out infinite reverse;}
+  .seaweed.w3{right:16%;height:70px;background:linear-gradient(180deg,#1e7a3c,#0c4a22);border-radius:6px;animation:sway 4.1s ease-in-out infinite;}
+  .seaweed.w4{right:30%;height:40px;background:linear-gradient(180deg,#2a9448,#15592b);border-radius:6px;animation:sway 3.4s ease-in-out infinite reverse;}
+  @keyframes sway{0%,100%{transform:rotate(-7deg);}50%{transform:rotate(7deg);}}
+  /* rails */
+  .rail{
+    position:absolute;left:8px;right:8px;top:10px;height:8px;
+    background:linear-gradient(180deg,var(--metal),var(--metal-dark));
+    border-radius:5px;
+  }
+  .trolley{
+    position:absolute;top:6px;width:46px;height:16px;
+    background:linear-gradient(180deg,#eef3f8,var(--metal-dark));
+    border-radius:5px;
+    transform:translateX(-50%);
+    z-index:6;
+  }
+  .cable{
+    position:absolute;top:14px;width:5px;
+    background:linear-gradient(90deg,#444,#888,#444);
+    transform:translateX(-50%);
+    z-index:5;
+  }
+  .claw{
+    position:absolute;
+    width:64px;height:52px;
+    transform:translateX(-50%);
+    z-index:6;
+  }
+  .claw .knot{
+    position:absolute;left:50%;top:-6px;width:26px;height:16px;
+    background:linear-gradient(180deg,#eef3f8,var(--metal-dark));
+    border-radius:5px;transform:translateX(-50%);
+    box-shadow:0 2px 4px rgba(0,0,0,.3);
+  }
+  .claw .prong{
+    position:absolute;top:8px;width:14px;height:44px;
+    background:linear-gradient(90deg,var(--metal-dark),#eef3f8 45%,var(--metal-dark));
+    border-radius:0 0 10px 10px;
+    transform-origin:top center;
+    transition:transform .18s ease;
+  }
+  .claw .prong:after{
+    content:"";position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+    width:16px;height:10px;background:var(--metal-dark);
+    border-radius:0 0 6px 6px;
+  }
+  .claw .prong.left{left:6px;transform:rotate(28deg);}
+  .claw .prong.right{right:6px;transform:rotate(-28deg);}
+  .claw.closed .prong.left{transform:rotate(7deg);}
+  .claw.closed .prong.right{transform:rotate(-7deg);}
+
+  .heldToy{
+    position:absolute;
+    left:50%;top:30px;
+    font-size:30px;
+    transform:translateX(-50%);
+    z-index:5;
+    line-height:1;
+  }
+
+  .floor{
+    position:absolute;left:0;right:0;bottom:0;height:96px;
+    background:linear-gradient(180deg,rgba(217,163,92,.55),rgba(200,154,95,.85) 70%,#b98a50);
+    border-top:2px dashed rgba(255,255,255,.5);
+  }
+  .toy{
+    position:absolute;
+    font-size:30px;
+    transform:translate(-50%,0);
+    transition:left .25s linear, bottom .25s linear;
+    line-height:1;
+    filter:drop-shadow(0 3px 2px rgba(0,0,0,.25));
+    user-select:none;
+    z-index:3;
+  }
+  .chute{
+    position:absolute;left:6px;bottom:6px;width:70px;height:70px;
+    background:radial-gradient(circle at 50% 40%,#1c2b33,#0c161b);
+    border:3px solid rgba(255,255,255,.5);
+    border-radius:10px;
+    z-index:4;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#9fd;text-align:center;font-weight:bold;
+    letter-spacing:1px;
+  }
+
+  .btn{
+    margin-top:16px;
+    width:min(360px,94vw);
+    padding:20px;
+    font-size:20px;
+    font-weight:bold;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:#fff;
+    background:linear-gradient(180deg,#ffcf3f,#f39c12);
+    border:none;
+    border-radius:16px;
+    box-shadow:0 8px 0 #b9770c, 0 12px 20px rgba(0,0,0,.3);
+    cursor:pointer;
+    transition:transform .06s, box-shadow .06s;
+    user-select:none;
+  }
+  .btn:active,.btn.down{
+    transform:translateY(6px);
+    box-shadow:0 2px 0 #b9770c, 0 4px 10px rgba(0,0,0,.3);
+  }
+  .btn:disabled{filter:grayscale(.5) brightness(.85);cursor:default;}
+
+  .hud{
+    margin-top:14px;
+    display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;
+  }
+  .score{
+    background:rgba(0,0,0,.25);
+    padding:8px 16px;border-radius:999px;
+    font-size:16px;font-weight:bold;
+  }
+  .tray{
+    margin-top:10px;
+    width:min(360px,94vw);
+    min-height:46px;
+    background:rgba(0,0,0,.22);
+    border-radius:12px;
+    padding:8px;
+    display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;
+    font-size:24px;
+  }
+  .tray .empty{font-size:12px;opacity:.7;font-weight:normal;}
+  .msg{
+    height:22px;margin-top:8px;font-size:15px;font-weight:bold;
+    text-shadow:1px 1px 0 rgba(0,0,0,.3);
+    transition:opacity .3s;
+  }
+  .pop{animation:pop .5s ease;}
+  @keyframes pop{0%{transform:translate(-50%,0) scale(.4)}60%{transform:translate(-50%,0) scale(1.25)}100%{transform:translate(-50%,0) scale(1)}}
+
+  .back{
+    position:fixed;top:12px;left:12px;z-index:40;
+    display:flex;align-items:center;gap:6px;
+    text-decoration:none;color:#fff;font-weight:bold;
+    background:rgba(10,25,50,.6);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.4);border-radius:999px;
+    padding:8px 16px;font-size:15px;cursor:pointer;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);
+  }
+  .back:hover{background:rgba(10,25,50,.85);}
+  .snd{
+    position:fixed;top:12px;right:12px;z-index:40;
+    width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:22px;
+    background:rgba(10,25,50,.6);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.4);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.35);user-select:none;
+  }
+  .snd.on{background:rgba(40,150,90,.8);}
+</style>
+<script>try{if(localStorage.getItem('mappa_aperta6')!=='1')location.replace('../../index.html#6')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏗️</text></svg>">
+<style>@media(max-width:520px){body{padding-top:64px!important}}</style>
+</head>
+<body>
+  <a class="back" href="../../index.html#6">◀ Indietro</a>
+  <div class="snd on" id="snd" title="Accendi/Spegni il suono">🔊</div>
+
+  <h1>🕹️ La Gru Acchiappa-Peluche</h1>
+  <div class="sub">Tieni premuto il pulsante per muovere la gru — rilascia per farla scendere e afferrare!</div>
+
+  <div class="machine">
+    <div class="marquee">Prendi il peluche!</div>
+    <div class="cabinet" id="cabinet">
+      <div class="bubbles" id="bubbles"></div>
+      <div class="seaweed w1"></div>
+      <div class="seaweed w2"></div>
+      <div class="seaweed w3"></div>
+      <div class="seaweed w4"></div>
+      <div class="rail"></div>
+      <div class="trolley" id="trolley"></div>
+      <div class="cable" id="cable"></div>
+      <div class="claw" id="claw">
+        <div class="knot"></div>
+        <div class="prong left"></div>
+        <div class="prong right"></div>
+        <div class="heldToy" id="heldToy"></div>
+      </div>
+      <div class="floor"></div>
+      <div class="chute">USCITA<br>PREMI</div>
+    </div>
+  </div>
+
+  <button class="btn" id="btn">Tieni premuto</button>
+
+  <div class="hud">
+    <div class="score">🧸 Peluche vinti: <span id="score">0</span></div>
+    <div class="score">🎯 Tentativi: <span id="tries">0</span></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="tray" id="tray"><span class="empty">Qui finiscono i peluche che vinci…</span></div>
+
+<script>
+(function(){
+  const cabinet = document.getElementById('cabinet');
+  const trolley = document.getElementById('trolley');
+  const cable = document.getElementById('cable');
+  const claw = document.getElementById('claw');
+  const heldToyEl = document.getElementById('heldToy');
+  const btn = document.getElementById('btn');
+  const scoreEl = document.getElementById('score');
+  const triesEl = document.getElementById('tries');
+  const msgEl = document.getElementById('msg');
+  const tray = document.getElementById('tray');
+
+  // ---- suoni (generati al volo) + tasto mute ----
+  let audioCtx = null, muted = false;
+  function sblocca(){
+    if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    else if(audioCtx.state==='suspended') audioCtx.resume();
+  }
+  window.addEventListener('pointerdown', sblocca, {once:true});
+  window.addEventListener('keydown', sblocca, {once:true});
+  function suona(note){
+    if(muted || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    note.forEach((n,i)=>{
+      const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+      o.type = n.tipo||'sine';
+      o.frequency.setValueAtTime(n.f, t + n.inizio);
+      if(n.scivola) o.frequency.exponentialRampToValueAtTime(n.scivola, t + n.inizio + n.durata);
+      g.gain.setValueAtTime(0.0001, t + n.inizio);
+      g.gain.exponentialRampToValueAtTime(n.v||0.2, t + n.inizio + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n.inizio + n.durata);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t + n.inizio); o.stop(t + n.inizio + n.durata + 0.05);
+    });
+  }
+  function suonoWin(){ suona([{f:660,durata:.1,inizio:0,tipo:'triangle'},{f:880,durata:.1,inizio:.1,tipo:'triangle'},{f:1320,durata:.22,inizio:.2,tipo:'triangle',v:.24}]); }
+  function suonoLose(){ suona([{f:330,durata:.18,inizio:0,tipo:'sawtooth',v:.16},{f:230,durata:.25,inizio:.16,tipo:'sawtooth',v:.16}]); }
+  const sndBtn = document.getElementById('snd');
+  sndBtn.addEventListener('click', ()=>{
+    muted = !muted;
+    sndBtn.classList.toggle('on', !muted);
+    sndBtn.textContent = muted ? '🔇' : '🔊';
+    if(audioCtx && audioCtx.state==='suspended' && !muted) audioCtx.resume();
+  });
+
+  // ---- bollicine nel fondo del mare ----
+  const bubbles = document.getElementById('bubbles');
+  for(let i=0;i<12;i++){
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const s = 5 + Math.random()*9;
+    b.style.width = s+'px'; b.style.height = s+'px';
+    b.style.left = (4 + Math.random()*92)+'%';
+    b.style.animationDuration = (2.5 + Math.random()*4)+'s';
+    b.style.animationDelay = (Math.random()*4)+'s';
+    bubbles.appendChild(b);
+  }
+
+  const TOYS = ['🧸','🐰','🐻','🐱','🐶','🐼','🦊','🐨','🐸','🦄','🐷','🐥','🐙','🐵','🐧'];
+  const W = () => cabinet.clientWidth;
+  const H = () => cabinet.clientHeight;
+
+  const TOP_Y = 46;          // claw resting y (px from top of cabinet, top of claw)
+  const FLOOR_TOP = () => H() - 96;  // y where the pile sits
+  const GRAB_Y = () => FLOOR_TOP() + 14;
+  const CHUTE_X = 44;        // x for delivery
+  const MARGIN = 30;
+  const PILE_LEFT = () => 96;          // toys start to the right of the chute
+  const PILE_RIGHT = () => W() - MARGIN;
+
+  let state = 'idle';        // idle | moving | drop | grab | lift | return | release
+  let dir = 1;
+  let clawX = W()/2;
+  let clawY = TOP_Y;
+  let held = null;           // toy object being carried
+  let toys = [];
+  let score = 0, tries = 0;
+  let holding = false;
+  let lastT = 0;
+
+  function rand(a,b){return a+Math.random()*(b-a);}
+
+  function makeToys(){
+    toys.forEach(t=>t.el.remove());
+    toys = [];
+    const n = 8;
+    const span = PILE_RIGHT() - PILE_LEFT();
+    for(let i=0;i<n;i++){
+      const gx = PILE_LEFT() + span*((i+0.5)/n) + rand(-12,12);
+      addToy(gx);
+    }
+  }
+  function addToy(forceX){
+    const el = document.createElement('div');
+    el.className = 'toy';
+    el.textContent = TOYS[Math.floor(Math.random()*TOYS.length)];
+    cabinet.appendChild(el);
+    const x = forceX!==undefined ? forceX : rand(PILE_LEFT(), PILE_RIGHT());
+    const t = {
+      el,
+      x: Math.max(PILE_LEFT(), Math.min(PILE_RIGHT(), x)),
+      row: Math.random()<0.5?0:1
+    };
+    t.bottom = t.row===0 ? rand(4,14) : rand(30,44);
+    toys.push(t);
+    layoutToy(t);
+  }
+  function layoutToy(t){
+    t.el.style.left = t.x + 'px';
+    t.el.style.bottom = t.bottom + 'px';
+  }
+
+  function render(){
+    trolley.style.left = clawX + 'px';
+    cable.style.left = clawX + 'px';
+    cable.style.height = Math.max(4, clawY - 14) + 'px';
+    claw.style.left = clawX + 'px';
+    claw.style.top = clawY + 'px';
+    if(held){
+      held.el.style.transition = 'none';
+      held.el.style.left = clawX + 'px';
+      held.el.style.bottom = (H() - clawY - 62) + 'px';
+    }
+  }
+
+  function setMsg(txt, cls){
+    msgEl.textContent = txt;
+    msgEl.style.opacity = txt ? 1 : 0;
+    msgEl.className = 'msg' + (cls?(' '+cls):'');
+  }
+
+  function loop(now){
+    const dt = Math.min(40, now - lastT || 16);
+    lastT = now;
+    const speed = 0.22 * dt;      // px per frame-ish
+    const vy = 0.20 * dt;
+
+    if(state === 'moving'){
+      clawX += dir * speed;
+      if(clawX > W()-MARGIN){ clawX = W()-MARGIN; dir = -1; }
+      if(clawX < MARGIN){ clawX = MARGIN; dir = 1; }
+      if(!holding){ startDrop(); }
+    }
+    else if(state === 'drop'){
+      clawY += vy;
+      if(clawY >= GRAB_Y()){
+        clawY = GRAB_Y();
+        tryGrab();
+      }
+    }
+    else if(state === 'grab'){
+      // handled by timeout
+    }
+    else if(state === 'lift'){
+      clawY -= vy;
+      if(clawY <= TOP_Y){
+        clawY = TOP_Y;
+        state = 'return';
+      }
+    }
+    else if(state === 'return'){
+      if(clawX > CHUTE_X + 1){
+        clawX -= speed*1.1;
+        if(clawX < CHUTE_X) clawX = CHUTE_X;
+      } else {
+        clawX = CHUTE_X;
+        releaseToy();
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  function startDrop(){
+    state = 'drop';
+    claw.classList.remove('closed');
+  }
+
+  function tryGrab(){
+    state = 'grab';
+    claw.classList.add('closed');
+    // find nearest toy
+    let best = null, bestD = 1e9;
+    toys.forEach(t=>{
+      const d = Math.abs(t.x - clawX);
+      if(d < bestD){ bestD = d; best = t; }
+    });
+    let success = false;
+    if(best && bestD < 46){
+      // closer = better odds; base luck
+      let chance = 0.85 - (bestD/46)*0.55;   // ~0.30 .. 0.85
+      success = Math.random() < chance;
+    }
+    setTimeout(()=>{
+      if(success && best){
+        held = best;
+        toys = toys.filter(x=>x!==best);
+        held.el.style.transition = 'none';
+      }
+      // small chance the claw fumbles on the way up
+      state = 'lift';
+      if(held && Math.random() < 0.12){
+        held._fumble = true;
+      }
+    }, 420);
+  }
+
+  function releaseToy(){
+    state = 'release';
+    claw.classList.remove('closed');
+    tries++;
+    triesEl.textContent = tries;
+    if(held && !held._fumble){
+      score++;
+      scoreEl.textContent = score;
+      addToTray(held.el.textContent);
+      held.el.remove();
+      held = null;
+      setMsg('🎉 PRESO! Bravissima!', 'win');
+      suonoWin();
+    } else if(held && held._fumble){
+      // drop it back near the pile
+      held._fumble = false;
+      held.x = rand(MARGIN, W()-MARGIN);
+      held.bottom = rand(6,14);
+      held.el.style.transition = 'left .3s, bottom .3s';
+      layoutToy(held);
+      toys.push(held);
+      held = null;
+      setMsg('😩 Ti è scivolato all’ultimo!', 'lose');
+      suonoLose();
+    } else {
+      setMsg('🙈 Niente... riprova!', 'lose');
+      suonoLose();
+    }
+    if(toys.length < 4) { for(let i=0;i<4;i++) addToy(); }
+    setTimeout(()=>{
+      state = 'idle';
+      claw.classList.remove('closed');
+      setMsg('');
+      btn.disabled = false;
+    }, 1100);
+  }
+
+  function addToTray(emoji){
+    const first = tray.querySelector('.empty');
+    if(first) first.remove();
+    const s = document.createElement('span');
+    s.textContent = emoji;
+    s.className = 'pop';
+    tray.appendChild(s);
+  }
+
+  // ---- input ----
+  function press(){
+    if(state !== 'idle') return;
+    holding = true;
+    state = 'moving';
+    btn.classList.add('down');
+    setMsg('');
+  }
+  function releaseBtn(){
+    if(!holding) return;
+    holding = false;
+    btn.classList.remove('down');
+    if(state === 'moving'){
+      btn.disabled = true;
+      startDrop();
+    }
+  }
+
+  btn.addEventListener('mousedown', e=>{e.preventDefault();press();});
+  btn.addEventListener('touchstart', e=>{e.preventDefault();press();},{passive:false});
+  window.addEventListener('mouseup', releaseBtn);
+  window.addEventListener('touchend', releaseBtn);
+  btn.addEventListener('touchcancel', releaseBtn);
+  window.addEventListener('keydown', e=>{ if(e.code==='Space' && !e.repeat){e.preventDefault();press();} });
+  window.addEventListener('keyup', e=>{ if(e.code==='Space'){e.preventDefault();releaseBtn();} });
+
+  window.addEventListener('resize', ()=>{
+    clawX = Math.max(MARGIN, Math.min(W()-MARGIN, clawX));
+    toys.forEach(t=>{ t.x = Math.max(PILE_LEFT(), Math.min(PILE_RIGHT(), t.x)); layoutToy(t); });
+  });
+
+  makeToys();
+  render();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

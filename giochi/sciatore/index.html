@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sciatore</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:"Trebuchet MS",Segoe UI,Verdana,sans-serif;
+    background:radial-gradient(circle at 50% 0%,#4a7bd8,#1c3a7d 55%,#0c1d47 100%);
+    color:#fff;min-height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:18px;
+    position:relative;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:linear-gradient(rgba(8,32,78,.24),rgba(5,18,48,.70)),url("sci-bg.svg") center/cover no-repeat;
+    filter:saturate(1.1);
+  }
+  .bgvid{
+    position:fixed;inset:0;width:100%;height:100%;
+    object-fit:cover;z-index:-1;opacity:.5;pointer-events:none;
+  }
+  h1{
+    font-size:clamp(26px,6vw,38px);letter-spacing:2px;margin-bottom:4px;text-align:center;
+    color:#bfe3ff;text-shadow:0 0 18px rgba(120,200,255,.7),0 3px 0 rgba(0,0,0,.3);
+  }
+  .sub{font-size:13px;opacity:.85;margin-bottom:12px;text-align:center;}
+
+  .stage{
+    position:relative;
+    background:#000;border:3px solid #8ab6e0;border-radius:14px;
+    box-shadow:0 0 0 3px #123a75,0 0 40px rgba(138,182,224,.5);
+    padding:8px;
+  }
+  canvas{display:block;background:#eef6ff;border-radius:8px;width:min(360px,calc(100vw - 42px));height:auto;touch-action:none;}
+
+  .ui{
+    margin-top:12px;
+    width:min(360px,96vw);
+  }
+  .hud{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    width:100%;
+  }
+  .stat{
+    background:rgba(255,255,255,.12);padding:7px 12px;border-radius:999px;
+    font-size:14px;font-weight:bold;
+  }
+  .btnRow{display:flex;gap:8px;margin-top:10px;justify-content:center;}
+  .lv{
+    font-family:inherit;font-size:14px;font-weight:bold;cursor:pointer;
+    padding:9px 16px;border-radius:999px;border:none;
+    background:linear-gradient(180deg,#6a9bdd,#3a6db0);color:#fff;
+    box-shadow:0 4px 0 #1e3f6e;
+  }
+  .lv.active{background:linear-gradient(180deg,#ffd36e,#f39c12);color:#3a2500;box-shadow:0 4px 0 #9c6a00;}
+  .lv:active{transform:translateY(3px);box-shadow:0 1px 0 #1e3f6e;}
+  .msg{height:20px;margin-top:8px;font-size:15px;font-weight:bold;text-align:center;
+    text-shadow:1px 1px 0 rgba(0,0,0,.4);}
+
+  .back{
+    position:fixed;top:12px;left:12px;z-index:40;
+    display:flex;align-items:center;gap:6px;
+    text-decoration:none;color:#fff;font-weight:bold;
+    background:rgba(8,20,50,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);border-radius:999px;
+    padding:8px 16px;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.4);
+  }
+  .back:hover{background:rgba(8,20,50,.9);}
+  .snd{
+    position:fixed;top:12px;right:12px;z-index:40;
+    width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:22px;
+    background:rgba(8,20,50,.7);backdrop-filter:blur(3px);
+    border:2px solid rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 12px rgba(0,0,0,.4);user-select:none;
+  }
+  .snd.on{background:rgba(40,120,220,.85);}
+  .keys{font-size:12px;opacity:.7;margin-top:8px;text-align:center;max-width:420px;line-height:1.6;}
+  .actions{display:flex;gap:10px;justify-content:center;margin-top:10px;}
+  .action{
+    font-family:inherit;font-weight:800;color:#fff;cursor:pointer;border:0;
+    border-radius:14px;background:linear-gradient(180deg,#55799d,#304b6b);
+    box-shadow:0 4px 0 #18314d;padding:10px 16px;
+  }
+  .action:active{transform:translateY(3px);box-shadow:0 1px 0 #18314d;}
+
+  /* tasti grandi per il telefono */
+  .touchControls{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;
+    display:flex;justify-content:space-between;gap:10px;
+    padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));
+    pointer-events:none;
+  }
+  .steer{
+    pointer-events:auto;
+    font-family:inherit;font-weight:800;color:#fff;cursor:pointer;border:0;
+    width:38vw;max-width:170px;height:84px;font-size:40px;line-height:1;
+    border-radius:18px;
+    background:linear-gradient(180deg,#5f9bea,#3265ae);
+    border:2px solid rgba(255,255,255,.45);
+    box-shadow:0 5px 0 rgba(0,0,0,.35);
+    opacity:.92;touch-action:none;user-select:none;
+  }
+  .steer:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.35);}
+  @media (min-width:760px){.touchControls{display:none;}}
+</style>
+<script>try{if(localStorage.getItem('mappa_aperta7')!=='1')location.replace('../../index.html#7')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛷️</text></svg>">
+<style>@media(max-width:759px){body{padding-top:64px!important;padding-bottom:130px!important;justify-content:flex-start!important}canvas{width:auto!important;max-width:calc(100vw - 42px);height:min(calc(100vh - 290px),calc((100vw - 42px)*1.55))!important}}</style>
+</head>
+<body>
+  
+  <script>(function(){var v=document.querySelector('.bgvid');if(!v)return;var go=function(){if(v.play)v.play().catch(function(){});};go();window.addEventListener('pointerdown',go,{once:true});window.addEventListener('keydown',go,{once:true});})();</script>
+  <a class="back" href="../../index.html#7">◀ Indietro</a>
+  <div class="snd on" id="snd" title="Accendi/Spegni il suono">🔊</div>
+
+  <h1>⛷️ SCIATORE</h1>
+  <div class="sub">Slalom senza fine: prendi le porte blu e oro, evita quelle arancioni!</div>
+
+  <div class="stage">
+    <canvas id="cv" width="360" height="620"></canvas>
+  </div>
+
+  <div class="ui">
+    <div class="hud">
+      <div class="stat">⭐ Punti: <span id="punti">0</span></div>
+      <div class="stat">❤️ Vite: <span id="vite">3</span></div>
+      <div class="stat">🏆 Record: <span id="best">0</span></div>
+      <div class="stat">🏁 Livello: <span id="lv">Facile</span></div>
+    </div>
+    <div class="btnRow">
+      <button class="lv" data-lv="facile">Facile</button>
+      <button class="lv" data-lv="medio">Medio</button>
+      <button class="lv" data-lv="difficile">Difficile</button>
+    </div>
+    <div class="actions">
+      <button class="action" id="restart">↻ Ricomincia</button>
+      <button class="action" id="pause">⏸ Pausa</button>
+    </div>
+    <div class="touchControls">
+      <button class="steer" data-dir="-1" aria-label="Vai a sinistra">◀</button>
+      <button class="steer" data-dir="1" aria-label="Vai a destra">▶</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="keys">
+    Frecce <b>← →</b> (o <b>A</b>/<b>D</b>) per lo slalom.<br>
+    🔵 <b>Blu</b> = 1 punto &nbsp;·&nbsp; 🔴 <b>Rossa</b> = mezzo punto &nbsp;·&nbsp; 🟡 <b>Oro</b> = +1 vita &nbsp;·&nbsp; 🟠 <b>Arancione</b> = NON passarci, sei eliminata!<br>
+    Prendi tutte le blu. Gli ostacoli 🪨🌲 tolgono una vita. Si continua finché hai vite.
+  </div>
+
+<script>
+(function(){
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const puntiEl = document.getElementById('punti');
+  const viteEl = document.getElementById('vite');
+  const bestEl = document.getElementById('best');
+  const lvEl = document.getElementById('lv');
+  const msg = document.getElementById('msg');
+
+  const W=360, H=620;
+  const ROAD_L=30, ROAD_R=330;
+
+  const DIFF = {
+    facile:    { speed:250, half:60, obs:0.14, gap:250, pesi:{oro:0.05, arancio:0.06, rossa:0.20}, label:'Facile' },
+    medio:     { speed:360, half:46, obs:0.26, gap:225, pesi:{oro:0.04, arancio:0.12, rossa:0.25}, label:'Medio' },
+    difficile: { speed:480, half:34, obs:0.40, gap:205, pesi:{oro:0.03, arancio:0.20, rossa:0.28}, label:'Difficile' }
+  };
+
+  const COLORI = { blu:'#2b7bff', rossa:'#e8384f', oro:'#ffc21f', arancio:'#ff8c1a' };
+
+  let lvl='facile', cfg=DIFF[lvl];
+  let sk={x:W/2,y:500,w:34,h:46};
+  let gates=[], obstacles=[], flotti=[];
+  let score=0, vite=3, spawnDistance=0, scrolled=0, gateNumber=0;
+  let dir=0, state='play';
+  let last=0;
+  let avviso='', avvisoUntil=0;
+  let hurtUntil=0;
+  let best=Number(localStorage.getItem('sci_record')||0);
+  bestEl.textContent=best;
+
+  function setLvl(k){
+    lvl=k; cfg=DIFF[k]; lvEl.textContent=cfg.label;
+    document.querySelectorAll('.lv').forEach(b=>b.classList.toggle('active',b.dataset.lv===k));
+  }
+  document.querySelectorAll('.lv').forEach(b=>b.addEventListener('click',()=>{ setLvl(b.dataset.lv); resetGame(); }));
+
+  // ---- suoni ----
+  let audioCtx=null,muted=false;
+  function sblocca(){
+    if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+    if(audioCtx && audioCtx.state==='suspended'){ audioCtx.resume(); }
+  }
+  ['pointerdown','pointerup','keydown','touchstart','click'].forEach(function(ev){
+    window.addEventListener(ev, sblocca, {passive:true});
+  });
+  function tone(f,dur,type,vol,when,scivola){
+    if(muted) return;
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+    if(!audioCtx) return;
+    const t=audioCtx.currentTime+(when||0);
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(f,t);
+    if(scivola) o.frequency.exponentialRampToValueAtTime(scivola,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.14,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.05);
+  }
+  function suonoBlu(){ tone(740,0.09,'triangle',0.18,0,1200); }
+  function suonoRossa(){ tone(520,0.09,'triangle',0.16,0,760); }
+  function suonoOro(){ [660,880,1170].forEach((f,i)=>tone(f,0.12,'triangle',0.2,i*0.08)); }
+  function suonoSbaglia(){ tone(240,0.14,'sawtooth',0.12,0,160); }
+  function suonoUrto(){ tone(300,0.3,'sawtooth',0.2,0,80); }
+  function suonoMorte(){ [400,300,200,120].forEach((f,i)=>tone(f,0.18,'sawtooth',0.2,i*0.12)); }
+  const sndBtn=document.getElementById('snd');
+  sndBtn.addEventListener('click',()=>{
+    muted=!muted; sndBtn.classList.toggle('on',!muted); sndBtn.textContent=muted?'🔇':'🔊';
+    if(audioCtx&&audioCtx.state==='suspended'&&!muted) audioCtx.resume();
+  });
+
+  function lane(){ return ROAD_L+20+Math.random()*(ROAD_R-ROAD_L-40); }
+  function gateX(i){
+    const margin=cfg.half+24;
+    const positions=[ROAD_L+margin,W/2,ROAD_R-margin];
+    return positions[i%positions.length];
+  }
+  function pickTipo(){
+    const r=Math.random(), p=cfg.pesi;
+    if(r < p.oro) return 'oro';
+    if(r < p.oro + p.arancio) return 'arancio';
+    if(r < p.oro + p.arancio + p.rossa) return 'rossa';
+    return 'blu';
+  }
+  function mostraPunti(){
+    puntiEl.textContent = (score % 1 === 0) ? String(score) : score.toFixed(1);
+  }
+  function aggiungiFlotto(txt,colore){
+    flotti.push({txt, colore, x:sk.x+sk.w/2, y:sk.y-8, life:1});
+  }
+
+  function resetGame(){
+    sk={x:W/2,y:500,w:34,h:46};
+    gates=[]; obstacles=[]; flotti=[];
+    score=0; vite=3; scrolled=0; spawnDistance=0; gateNumber=0;
+    puntiEl.textContent='0'; viteEl.textContent='3';
+    state='play'; avviso=''; msg.textContent='';
+    hurtUntil=0;
+    dir=0;last=performance.now();
+    document.getElementById('pause').textContent='⏸ Pausa';
+    spawnGate();
+  }
+
+  function spawnGate(){
+    const i=gateNumber++;
+    const gx=gateX(i);
+    gates.push({x:gx,y:-45,half:cfg.half,checked:false,tipo:pickTipo()});
+    if(Math.random() < cfg.obs){
+      let ox = lane();
+      for(let k=0;k<6;k++){
+        ox = lane();
+        if(ox < gx-cfg.half-35 || ox > gx+cfg.half+10) break;
+      }
+      obstacles.push({x:ox,y:-155,w:30,h:30,emoji:Math.random()<0.5?'🪨':'🌲'});
+    }
+  }
+
+  function morte(motivo){
+    state='over'; suonoMorte();
+    msg.textContent=motivo;
+    saveBest();
+  }
+  function saveBest(){
+    const v=Math.floor(score);
+    if(v>best){
+      best=v;bestEl.textContent=best;
+      localStorage.setItem('sci_record',String(best));
+    }
+  }
+
+  function update(dt){
+    sk.x += dir*(380*dt);
+    sk.x = Math.max(ROAD_L+6, Math.min(ROAD_R-sk.w-6, sk.x));
+
+    // parte piano e accelera piano piano man mano che scendi
+    const v = cfg.speed * (0.55 + Math.min(1.05, scrolled/6000));
+
+    scrolled += v*dt;
+    spawnDistance+=v*dt;
+    if(spawnDistance>=cfg.gap){spawnDistance-=cfg.gap;spawnGate();}
+    gates.forEach(g=>g.y+=v*dt);
+    gates=gates.filter(g=>g.y<H+70);
+    obstacles.forEach(o=>o.y += v*dt);
+    obstacles = obstacles.filter(o=>o.y < H+60);
+    flotti.forEach(f=>{ f.y += -34*dt; f.life -= dt*1.4; });
+    flotti = flotti.filter(f=>f.life>0);
+
+    // verifica attraversamenti porte
+    for(const g of gates){
+      if(!g.checked && g.y>=sk.y+sk.h/2){
+        g.checked=true;
+        const centre=sk.x+sk.w/2;
+        const dentro=centre>=g.x-g.half && centre<=g.x+g.half;
+        if(dentro){
+          if(g.tipo==='blu'){ score+=1; suonoBlu(); aggiungiFlotto('+1', COLORI.blu); mostraPunti(); }
+          else if(g.tipo==='rossa'){ score+=0.5; suonoRossa(); aggiungiFlotto('+½', COLORI.rossa); mostraPunti(); }
+          else if(g.tipo==='oro'){ vite+=1; viteEl.textContent=vite; suonoOro(); aggiungiFlotto('+1 vita', COLORI.oro); }
+          else if(g.tipo==='arancio'){ morte('🟠 Porta arancione! Sei eliminata'); return; }
+        } else {
+          if(g.tipo==='blu' || g.tipo==='rossa'){
+            avviso='Porta mancata!'; avvisoUntil=performance.now()+800; suonoSbaglia();
+          }
+        }
+      }
+    }
+    if(avviso && performance.now()>avvisoUntil) avviso='';
+
+    // collisione ostacoli (con brevi istanti di immunità dopo un colpo)
+    if(performance.now() > hurtUntil){
+      for(const o of obstacles){
+        if(sk.x < o.x+o.w && sk.x+sk.w > o.x && sk.y < o.y+o.h && sk.y+sk.h > o.y){
+          vite-=1; viteEl.textContent=Math.max(0,vite);
+          suonoUrto(); hurtUntil=performance.now()+1100;
+          aggiungiFlotto('-1 vita', COLORI.rossa);
+          if(vite<=0){ morte('💥 Vite finite!'); }
+          break;
+        }
+      }
+    }
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // pista innevata
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#f4fbff'); g.addColorStop(1,'#cfe6f7');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // bordi pista
+    ctx.fillStyle='#dff0ff';
+    ctx.fillRect(0,0,ROAD_L,H); ctx.fillRect(ROAD_R,0,W-ROAD_R,H);
+    ctx.strokeStyle='rgba(30,80,150,.35)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(ROAD_L,0); ctx.lineTo(ROAD_L,H); ctx.moveTo(ROAD_R,0); ctx.lineTo(ROAD_R,H); ctx.stroke();
+    // tracce di neve che scendono
+    ctx.strokeStyle='rgba(30,80,150,.18)'; ctx.lineWidth=10;
+    ctx.setLineDash([40,30]);
+    const off=(scrolled/6)%70;
+    ctx.lineDashOffset = off;
+    for(let dx=0; dx<W; dx+=70){
+      ctx.beginPath(); ctx.moveTo(ROAD_L+dx% (ROAD_R-ROAD_L),0); ctx.lineTo(ROAD_L+dx%(ROAD_R-ROAD_L),H); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const trees=(scrolled*.7)%125;
+    for(let y=-125+trees;y<H+90;y+=125){
+      ctx.font='30px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🌲',15,y);ctx.fillText('🌲',345,y+62);
+    }
+
+    // porte (bandierine colorate)
+    for(const g of gates){
+      const sy=g.y;
+      if(sy<-40||sy>H+30) continue;
+      const col = COLORI[g.tipo];
+      const half=g.half;
+      // aste
+      ctx.fillStyle=col;
+      ctx.fillRect(g.x-half-6, sy-26, 6, 40);
+      ctx.fillRect(g.x+half, sy-26, 6, 40);
+      // bandierine
+      ctx.beginPath();
+      ctx.moveTo(g.x-half-6, sy-26); ctx.lineTo(g.x-half-6+16, sy-22); ctx.lineTo(g.x-half-6, sy-18);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(g.x+half+6, sy-26); ctx.lineTo(g.x+half+6-16, sy-22); ctx.lineTo(g.x+half+6, sy-18);
+      ctx.closePath(); ctx.fill();
+      // riga porta sulla neve
+      ctx.strokeStyle=col; ctx.globalAlpha=.4; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(g.x-half-6, sy+4); ctx.lineTo(g.x+half+6, sy+4); ctx.stroke();
+      ctx.globalAlpha=1;
+      // simbolo sopra la porta
+      const sym = g.tipo==='oro'?'★': g.tipo==='arancio'?'✕': g.tipo==='rossa'?'½':'';
+      if(sym){
+        ctx.fillStyle=col; ctx.font='bold 15px "Trebuchet MS",sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(sym, g.x, sy-36);
+      }
+      if(g.tipo==='oro'){
+        ctx.save(); ctx.globalAlpha=.55; ctx.strokeStyle='#fff6c9'; ctx.lineWidth=3;
+        ctx.strokeRect(g.x-half-8, sy-30, half*2+16, 40); ctx.restore();
+      }
+    }
+
+    // ostacoli
+    for(const o of obstacles){
+      ctx.fillStyle='rgba(0,0,0,.2)';
+      ctx.beginPath(); ctx.ellipse(o.x+o.w/2+2,o.y+o.h+3,o.w/2,5,0,0,7); ctx.fill();
+      ctx.font='26px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(o.emoji, o.x+o.w/2, o.y+o.h/2);
+    }
+
+    // sciatore (lampeggia dopo un colpo)
+    ctx.save();
+    if(performance.now() < hurtUntil && Math.floor(performance.now()/100)%2===0) ctx.globalAlpha=0.35;
+    ctx.font='46px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('⛷️', sk.x+sk.w/2, sk.y+sk.h/2);
+    ctx.restore();
+
+    // scritte che salgono (+1, +1 vita, -1 vita)
+    for(const f of flotti){
+      ctx.save();
+      ctx.globalAlpha=Math.max(0,f.life);
+      ctx.fillStyle=f.colore;
+      ctx.font='bold 18px "Trebuchet MS",sans-serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(f.txt, f.x, f.y);
+      ctx.restore();
+    }
+
+    // avviso porta mancata
+    if(avviso){
+      ctx.fillStyle='rgba(255,90,90,.9)';
+      ctx.font='700 20px "Trebuchet MS",sans-serif'; ctx.textAlign='center';
+      ctx.fillText(avviso, W/2, 90);
+    }
+
+    // schermata di fine
+    if(state==='over'){
+      ctx.fillStyle='rgba(10,20,50,.76)';
+      ctx.fillRect(0,0,W,H);
+      ctx.font='700 30px "Trebuchet MS",sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle='#ff9d9d';
+      ctx.fillText('FINITO', W/2, H/2-24);
+      ctx.fillStyle='#fff'; ctx.font='19px "Trebuchet MS",sans-serif';
+      ctx.fillText('Punti: '+((score%1===0)?score:score.toFixed(1)), W/2, H/2+8);
+      ctx.fillText('Record: '+best, W/2, H/2+34);
+      ctx.fillText('Premi Ricomincia per ripartire', W/2, H/2+62);
+    }
+    if(state==='pause'){
+      ctx.fillStyle='rgba(10,20,50,.7)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#fff';ctx.font='700 34px "Trebuchet MS",sans-serif';ctx.textAlign='center';
+      ctx.fillText('⏸ PAUSA',W/2,H/2);
+    }
+  }
+
+  function frame(ts){
+    if(!last) last=ts;
+    let dt=(ts-last)/1000; last=ts;
+    if(dt>0.05) dt=0.05;
+    if(state==='play') update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // input
+  const keys={};
+  window.addEventListener('keydown', e=>{
+    if(['ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+    if(e.key===' '){togglePause();return;}
+    if((e.key==='Enter'||e.key==='r'||e.key==='R')&&state==='over'){resetGame();return;}
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ keys.l=true; dir=-1; }
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ keys.r=true; dir=1; }
+    if(keys.l&&keys.r) dir=0;
+  });
+  window.addEventListener('keyup', e=>{
+    if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ keys.l=false; dir=keys.r?1:0; }
+    if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ keys.r=false; dir=keys.l?-1:0; }
+  });
+  let touchX=null;
+  cv.addEventListener('touchstart', e=>{ touchX=e.touches[0].clientX; e.preventDefault(); }, {passive:false});
+  cv.addEventListener('touchmove',e=>{
+    const r=cv.getBoundingClientRect();
+    const rel=(e.touches[0].clientX-r.left)/r.width;
+    sk.x=Math.max(ROAD_L+6,Math.min(ROAD_R-sk.w-6,rel*W-sk.w/2));
+    e.preventDefault();
+  },{passive:false});
+  cv.addEventListener('touchend', e=>{
+    if(touchX===null) return;
+    dir=0;
+    touchX=null;
+  });
+  cv.addEventListener('mousemove',e=>{
+    const r=cv.getBoundingClientRect();
+    if(e.clientX>=r.left&&e.clientX<=r.right){
+      const rel=(e.clientX-r.left)/r.width;
+      sk.x=Math.max(ROAD_L+6,Math.min(ROAD_R-sk.w-6,rel*W-sk.w/2));
+      dir=0;
+    }
+  });
+  document.querySelectorAll('.steer').forEach(b=>{
+    const start=e=>{e.preventDefault();dir=Number(b.dataset.dir);};
+    const stop=e=>{e.preventDefault();dir=0;};
+    b.addEventListener('pointerdown',start);
+    b.addEventListener('pointerup',stop);
+    b.addEventListener('pointercancel',stop);
+    b.addEventListener('pointerleave',stop);
+    b.addEventListener('touchstart',start,{passive:false});
+    b.addEventListener('touchend',stop,{passive:false});
+    b.addEventListener('touchcancel',stop,{passive:false});
+    b.addEventListener('contextmenu',e=>e.preventDefault());
+  });
+  function togglePause(){
+    if(state==='play'){
+      state='pause';msg.textContent='Gioco in pausa';document.getElementById('pause').textContent='▶ Continua';
+    } else if(state==='pause'){
+      state='play';msg.textContent='';last=performance.now();document.getElementById('pause').textContent='⏸ Pausa';
+    }
+  }
+  document.getElementById('restart').addEventListener('click',resetGame);
+  document.getElementById('pause').addEventListener('click',togglePause);
+
+  resetGame();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

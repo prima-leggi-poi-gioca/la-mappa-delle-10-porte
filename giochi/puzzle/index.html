@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#68452d">
+  <title>Il Puzzle di Legno</title>
+  <style>
+    :root {
+      --wood-dark: #4b2d1c;
+      --wood: #98613c;
+      --wood-light: #d9a66f;
+      --cream: #fff5df;
+      --green: #526b48;
+      font-family: "Trebuchet MS", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--wood-dark);
+      background:
+        radial-gradient(circle at 20% 10%, #fff8e9 0 9%, transparent 10%),
+        linear-gradient(145deg, #f6dfb7, #d8aa73);
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    button { font: inherit; }
+    .game {
+      width: min(720px, 100%);
+      margin: auto;
+      padding: 18px clamp(12px, 4vw, 28px) 32px;
+      text-align: center;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .back, .new-game {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 15px;
+      color: white;
+      background: var(--wood-dark);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .game-select {
+      max-width: 190px;
+      min-height: 40px;
+      border: 1px solid rgba(75,45,28,.2);
+      border-radius: 999px;
+      padding: 9px 12px;
+      color: var(--wood-dark);
+      background: var(--cream);
+    }
+    h1 {
+      margin: 18px 0 4px;
+      font-family: Georgia, serif;
+      font-size: clamp(2rem, 8vw, 3.7rem);
+      letter-spacing: -.04em;
+    }
+    .subtitle { margin: 0 0 16px; color: #694b38; }
+    .scores {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .score-card {
+      min-width: 112px;
+      padding: 9px 16px;
+      border: 2px solid rgba(75,45,28,.15);
+      border-radius: 14px;
+      background: rgba(255,245,223,.75);
+      box-shadow: 0 5px 14px rgba(75,45,28,.12);
+    }
+    .score-card small { display: block; font-weight: bold; letter-spacing: .08em; }
+    .score-card strong { font-size: 1.55rem; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: min(92vw, 510px);
+      aspect-ratio: 1;
+      margin: auto;
+      padding: 10px;
+      border: 8px solid var(--wood-dark);
+      border-radius: 14px;
+      background: #5d3925;
+      box-shadow: inset 0 0 0 3px #c18a55, 0 14px 30px rgba(75,45,28,.28);
+      touch-action: manipulation;
+    }
+    .cell {
+      min-width: 0;
+      border: 0;
+      border-radius: 5px;
+      background: #e8c69c;
+      box-shadow: inset 0 2px 2px rgba(255,255,255,.45);
+      cursor: pointer;
+    }
+    .cell.filled {
+      background: linear-gradient(145deg, #c7874e, #87502f);
+      box-shadow: inset 2px 2px 2px rgba(255,255,255,.28), inset -2px -2px 2px rgba(60,29,13,.25);
+    }
+    .cell.preview { background: #92ad75; }
+    .cell.bad-preview { background: #d77b6c; }
+    .cell.clearing { animation: clear-cell .35s ease; }
+    @keyframes clear-cell { 50% { transform: scale(.45) rotate(10deg); background: #ffe48a; } }
+    .tray-title { margin: 19px 0 9px; font-weight: bold; }
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      min-height: 126px;
+    }
+    .piece {
+      display: grid;
+      place-items: center;
+      min-height: 116px;
+      padding: 9px;
+      border: 3px solid transparent;
+      border-radius: 14px;
+      background: rgba(255,245,223,.72);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .piece.selected {
+      border-color: var(--green);
+      background: #eef3df;
+      transform: translateY(-3px);
+    }
+    .piece.used { opacity: .18; pointer-events: none; }
+    .mini-grid { display: grid; gap: 4px; }
+    .mini-block {
+      width: clamp(20px, 6vw, 31px);
+      aspect-ratio: 1;
+      border-radius: 4px;
+      background: linear-gradient(145deg, #c7874e, #87502f);
+      box-shadow: inset 2px 2px 2px rgba(255,255,255,.28);
+    }
+    body.theme-red .cell.filled, body.theme-red .mini-block { background: linear-gradient(145deg, #e75b4e, #982d29); }
+    body.theme-yellow .cell.filled, body.theme-yellow .mini-block { background: linear-gradient(145deg, #ffe06d, #c89124); }
+    .mini-empty { visibility: hidden; }
+    .message {
+      min-height: 24px;
+      margin: 12px 0 0;
+      color: #6b3926;
+      font-weight: bold;
+    }
+    .help {
+      margin: 15px auto 0;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(255,245,223,.6);
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+    .game-over {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(44,25,15,.72);
+    }
+    .game-over[hidden] { display: none; }
+    .game-over-card {
+      width: min(390px, 100%);
+      padding: 28px;
+      border-radius: 18px;
+      background: var(--cream);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    .game-over-card h2 { margin: 0 0 8px; font: 2.2rem Georgia, serif; }
+    @media (max-width: 480px) {
+      .game { padding-top: 10px; }
+      .topbar { font-size: .78rem; }
+      .board { gap: 3px; padding: 7px; border-width: 6px; }
+      .tray { min-height: 104px; }
+      .piece { min-height: 98px; padding: 5px; }
+    }
+  </style>
+<script>try{if(localStorage.getItem('mappa_aperta2')!=='1')location.replace('../../index.html#2')}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧩</text></svg>">
+</head>
+<body>
+  <main class="game">
+    <div class="topbar">
+      <a class="back" href="../../index.html#2">◀ Indietro</a>
+      <button id="newGame" class="new-game" type="button">Nuova partita</button>
+    </div>
+    <h1>Il Puzzle di Legno</h1>
+    <p class="subtitle">Completa una riga o una colonna per liberare spazio.</p>
+    <div class="scores">
+      <div class="score-card"><small>PUNTI</small><strong id="score">0</strong></div>
+      <div class="score-card"><small>RECORD</small><strong id="bestScore">0</strong></div>
+      <div class="score-card"><small>PEZZI</small><strong id="pieceProgress">0 / 10</strong></div>
+    </div>
+    <div id="board" class="board" aria-label="Tavola da gioco"></div>
+    <p class="tray-title">Scegli un pezzo</p>
+    <div id="tray" class="tray"></div>
+    <p id="message" class="message" aria-live="polite">Tocca un pezzo, poi scegli una casella.</p>
+    <p class="help"><b>Computer:</b> clicca il pezzo e poi la tavola. <b>Telefono:</b> fai la stessa cosa con il dito.</p>
+  </main>
+
+  <div id="gameOver" class="game-over" hidden>
+    <div class="game-over-card">
+      <h2>Partita terminata</h2>
+      <p>Non c'è più spazio per i pezzi rimasti.</p>
+      <button id="playAgain" class="new-game" type="button">Gioca ancora</button>
+    </div>
+  </div>
+
+  <script src="game-leaderboard.js"></script>
+  <script src="game-sounds.js"></script>
+  <script>
+    const SIZE = 8;
+    const SHAPES = [
+      [[0,0]],
+      [[0,0],[0,1]], [[0,0],[1,0]],
+      [[0,0],[0,1],[0,2]], [[0,0],[1,0],[2,0]],
+      [[0,0],[0,1],[1,0],[1,1]],
+      [[0,0],[1,0],[1,1]], [[0,1],[1,0],[1,1]],
+      [[0,0],[0,1],[0,2],[0,3]], [[0,0],[1,0],[2,0],[3,0]],
+      [[0,0],[1,0],[2,0],[2,1]], [[0,0],[0,1],[1,1],[2,1]],
+      [[0,0],[0,1],[0,2],[1,1]], [[0,1],[1,0],[1,1],[1,2]],
+      [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2]]
+    ];
+
+    const boardElement = document.getElementById("board");
+    const trayElement = document.getElementById("tray");
+    const scoreElement = document.getElementById("score");
+    const bestElement = document.getElementById("bestScore");
+    const messageElement = document.getElementById("message");
+    const pieceProgressElement = document.getElementById("pieceProgress");
+    const gameOverElement = document.getElementById("gameOver");
+    let board;
+    let pieces;
+    let selectedPiece;
+    let score;
+    let piecesPlaced;
+    let colorStage;
+    let best = Number(localStorage.getItem("family-wood-puzzle-best") || 0);
+    bestElement.textContent = best;
+    const leaderboard = FamilyGameLeaderboard.create("wood-puzzle", { initialScore: best, unit: "pt" });
+
+    function randomShape() {
+      return SHAPES[Math.floor(Math.random() * SHAPES.length)];
+    }
+
+    function startGame() {
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(false));
+      pieces = [];
+      selectedPiece = null;
+      score = 0;
+      piecesPlaced = 0;
+      colorStage = 0;
+      document.body.classList.remove("theme-red", "theme-yellow");
+      pieceProgressElement.textContent = "0 / 10";
+      scoreElement.textContent = "0";
+      gameOverElement.hidden = true;
+      nextPieces();
+      renderBoard();
+      messageElement.textContent = "Tocca un pezzo, poi scegli una casella.";
+    }
+
+    function nextPieces() {
+      pieces = Array.from({ length: 3 }, (_, id) => ({ id, cells: randomShape(), used: false }));
+      selectedPiece = null;
+      renderTray();
+      checkGameOver();
+    }
+
+    function renderBoard() {
+      boardElement.innerHTML = "";
+      for (let row = 0; row < SIZE; row += 1) {
+        for (let col = 0; col < SIZE; col += 1) {
+          const cell = document.createElement("button");
+          cell.type = "button";
+          cell.className = `cell${board[row][col] ? " filled" : ""}`;
+          cell.dataset.row = row;
+          cell.dataset.col = col;
+          cell.setAttribute("aria-label", `Riga ${row + 1}, colonna ${col + 1}`);
+          cell.addEventListener("click", () => placeSelected(row, col));
+          cell.addEventListener("pointerenter", () => preview(row, col));
+          boardElement.append(cell);
+        }
+      }
+      boardElement.addEventListener("pointerleave", clearPreview, { once: true });
+    }
+
+    function renderTray() {
+      trayElement.innerHTML = "";
+      pieces.forEach(piece => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `piece${piece.used ? " used" : ""}${selectedPiece === piece.id ? " selected" : ""}`;
+        button.setAttribute("aria-label", "Seleziona questo pezzo");
+        button.addEventListener("click", () => {
+          if (piece.used) return;
+          selectedPiece = piece.id;
+          renderTray();
+          messageElement.textContent = "Ora scegli la casella di partenza sulla tavola.";
+        });
+
+        const maxRow = Math.max(...piece.cells.map(cell => cell[0]));
+        const maxCol = Math.max(...piece.cells.map(cell => cell[1]));
+        const mini = document.createElement("span");
+        mini.className = "mini-grid";
+        mini.style.gridTemplateColumns = `repeat(${maxCol + 1}, 1fr)`;
+        for (let row = 0; row <= maxRow; row += 1) {
+          for (let col = 0; col <= maxCol; col += 1) {
+            const block = document.createElement("span");
+            block.className = piece.cells.some(cell => cell[0] === row && cell[1] === col)
+              ? "mini-block"
+              : "mini-block mini-empty";
+            mini.append(block);
+          }
+        }
+        button.append(mini);
+        trayElement.append(button);
+      });
+    }
+
+    function canPlace(cells, startRow, startCol) {
+      return cells.every(([row, col]) => {
+        const targetRow = startRow + row;
+        const targetCol = startCol + col;
+        return targetRow < SIZE && targetCol < SIZE && !board[targetRow][targetCol];
+      });
+    }
+
+    function placeSelected(row, col) {
+      if (selectedPiece === null) {
+        messageElement.textContent = "Prima scegli uno dei tre pezzi.";
+        return;
+      }
+      const piece = pieces.find(item => item.id === selectedPiece);
+      if (!piece || piece.used || !canPlace(piece.cells, row, col)) {
+        messageElement.textContent = "Qui il pezzo non entra: prova un'altra casella.";
+        return;
+      }
+
+      piece.cells.forEach(([offsetRow, offsetCol]) => {
+        board[row + offsetRow][col + offsetCol] = true;
+      });
+      piece.used = true;
+      selectedPiece = null;
+      piecesPlaced += 1;
+      GameSounds.play("place");
+      addScore(piece.cells.length);
+      clearLines();
+      checkPieceMilestone();
+      renderBoard();
+      renderTray();
+
+      if (pieces.every(item => item.used)) {
+        window.setTimeout(nextPieces, 180);
+      } else {
+        checkGameOver();
+      }
+
+    }
+
+    function checkPieceMilestone() {
+      pieceProgressElement.textContent = `${piecesPlaced % 10} / 10`;
+      if (piecesPlaced % 10 !== 0) return;
+      colorStage = (colorStage + 1) % 3;
+      document.body.classList.toggle("theme-red", colorStage === 1);
+      document.body.classList.toggle("theme-yellow", colorStage === 2);
+      const colorName = colorStage === 1 ? "rosso" : colorStage === 2 ? "giallo" : "marrone";
+      GameSounds.play("victory");
+      messageElement.textContent = `🏆 10 pezzi sistemati! Il legno diventa ${colorName}.`;
+    }
+
+    function preview(row, col) {
+      clearPreview();
+      if (selectedPiece === null) return;
+      const piece = pieces.find(item => item.id === selectedPiece);
+      const valid = canPlace(piece.cells, row, col);
+      piece.cells.forEach(([offsetRow, offsetCol]) => {
+        const target = boardElement.querySelector(
+          `[data-row="${row + offsetRow}"][data-col="${col + offsetCol}"]`
+        );
+        if (target) target.classList.add(valid ? "preview" : "bad-preview");
+      });
+    }
+
+    function clearPreview() {
+      boardElement.querySelectorAll(".preview,.bad-preview").forEach(cell => {
+        cell.classList.remove("preview", "bad-preview");
+      });
+    }
+
+    function clearLines() {
+      const rows = [];
+      const cols = [];
+      for (let index = 0; index < SIZE; index += 1) {
+        if (board[index].every(Boolean)) rows.push(index);
+        if (board.every(row => row[index])) cols.push(index);
+      }
+      if (!rows.length && !cols.length) return;
+
+      rows.forEach(row => board[row].fill(false));
+      cols.forEach(col => board.forEach(row => { row[col] = false; }));
+      const lines = rows.length + cols.length;
+      addScore(lines * 20);
+      messageElement.textContent = lines === 1 ? "Linea completata! +20 punti" : `${lines} linee completate!`;
+    }
+
+    function addScore(points) {
+      score += points;
+      scoreElement.textContent = score;
+      if (score > best) {
+        best = score;
+        bestElement.textContent = best;
+        localStorage.setItem("family-wood-puzzle-best", String(best));
+        leaderboard.record(best);
+      }
+    }
+
+    function shapeFitsSomewhere(cells) {
+      for (let row = 0; row < SIZE; row += 1) {
+        for (let col = 0; col < SIZE; col += 1) {
+          if (canPlace(cells, row, col)) return true;
+        }
+      }
+      return false;
+    }
+
+    function checkGameOver() {
+      const remaining = pieces.filter(piece => !piece.used);
+      if (remaining.length && !remaining.some(piece => shapeFitsSomewhere(piece.cells))) {
+        gameOverElement.hidden = false;
+      }
+    }
+
+    document.getElementById("newGame").addEventListener("click", startGame);
+    document.getElementById("playAgain").addEventListener("click", startGame);
+    boardElement.addEventListener("contextmenu", event => event.preventDefault());
+    trayElement.addEventListener("contextmenu", event => event.preventDefault());
+    startGame();
+  </script>
+</body>
+</html>
